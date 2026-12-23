@@ -1,0 +1,36 @@
+/* From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/afraid-falcon-17
+MIT License, Copyright (c) vinodjangid07 (Vinod Jangid) */
+.ark-backtop{position:fixed;right:24px;bottom:24px;z-index:8;width:50px;height:50px;border:0;border-radius:50%;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 20%,transparent);overflow:hidden;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(12px);transition:width .3s,border-radius .3s,background .3s,color .3s,opacity .25s,transform .25s,visibility .25s;}
+.ark-backtop.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
+.ark-backtop-icon{width:12px;height:16px;flex:none;transition:transform .3s;fill:currentColor}
+.ark-backtop span{position:absolute;white-space:nowrap;font:600 13px/1 ui-monospace,Consolas,monospace;opacity:0;transform:translateY(24px);transition:transform .3s,opacity .3s}
+.ark-backtop:hover,.ark-backtop:focus-visible{width:140px;border-radius:50px;background:var(--ink);color:var(--paper)}
+.ark-backtop:hover .ark-backtop-icon,.ark-backtop:focus-visible .ark-backtop-icon{transform:translateY(-200%)}
+.ark-backtop:hover span,.ark-backtop:focus-visible span{opacity:1;transform:translateY(0)}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+.top{position:relative}
+.brand-letters{display:inline-flex;overflow:hidden;vertical-align:bottom;letter-spacing:-.09em}
+.brand-letters>span{display:inline-block}
+.ark-opening .brand-letters>span{animation:ark-letter-in .55s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*65ms)}
+@keyframes ark-letter-in{from{opacity:0;transform:translateY(105%)}to{opacity:1;transform:translateY(0)}}
+.ark-opening .navtools>*{animation:ark-tool-in .65s cubic-bezier(.16,1,.3,1) both}
+.ark-opening .navtools>*:nth-child(1){animation-delay:.45s}
+.ark-opening .navtools>*:nth-child(2){animation-delay:.62s}
+.ark-opening .navtools>*:nth-child(3){animation-delay:.79s}
+@keyframes ark-tool-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+.ark-intro-progress{position:absolute;bottom:-1px;left:0;width:100%;height:2px;pointer-events:none;color:var(--ink)}
+.ark-intro-progress i{display:block;height:2px;background:currentColor;width:0}
+.ark-intro-progress span{position:absolute;right:0;bottom:5px;font:10px ui-monospace,monospace}
+/* Separate reveal from hover transform so the two never compete. */
+.flow-reveal{opacity:0;translate:0 22px;transition:opacity .7s cubic-bezier(.22,1,.36,1) var(--flow-delay,0ms),translate .7s cubic-bezier(.22,1,.36,1) var(--flow-delay,0ms),transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease}
+.flow-reveal.flow-visible{opacity:1;translate:0 0}
+#page-body .project,#page-body .collection-card,#page-body .archive-card{transform:none;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease,opacity .7s,translate .7s}
+@media(hover:hover){
+#page-body .project:hover,#page-body .collection-card:hover,#page-body .archive-card:hover{transform:translateY(-8px)!important;box-shadow:0 18px 30px -18px #0008;z-index:2}
+#page-body .projects:has(.project:hover) .project:not(:hover),#page-body .collection-grid:has(.collection-card:hover) .collection-card:not(:hover){transform:none!important;filter:none!important;opacity:1}
+#page-body .project:hover .projectline strong{transform:none!important}
+#page-body .project:hover .cover span{transform:scale(1.04)!important}
+}
+.ark-cursor{display:none!important}
+@media(max-width:700px){.ark-backtop{right:16px;bottom:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.flow-reveal{opacity:1;translate:none}.ark-backtop{transition:none}}

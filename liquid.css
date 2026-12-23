@@ -1,0 +1,32 @@
+/* ARKIVE 05.5: motion and theme-aware interaction layer. */
+:root{--liquid-ease:cubic-bezier(.16,1,.3,1);--liquid-hover:350ms;--save-base:#252522;--save-text:#f5f1e8;--save-active:#c9a05a;--save-active-text:#211b12}
+:root[data-theme=dark]{--save-base:#eeeae1;--save-text:#242421;--save-active:#d7b477;--save-active-text:#211b12}
+/* Avoid CSS smooth scrolling fighting the wheel interpolator. */
+html{scroll-behavior:auto!important}
+/* Restore focus isolation: blur neighbouring cards, never move them sideways. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #page-body .projects:has(.project:hover) .project:not(:hover),#page-body .collection-grid:has(.collection-card:hover) .collection-card:not(:hover){filter:blur(2px)!important;opacity:.55!important;transform:none!important}
+ #page-body .project,#page-body .collection-card,#page-body .archive-card{transition:transform var(--liquid-hover) var(--liquid-ease),filter 400ms var(--liquid-ease),opacity 400ms var(--liquid-ease),box-shadow var(--liquid-hover) var(--liquid-ease),border-color var(--liquid-hover) var(--liquid-ease)!important}
+ #page-body .project:hover,#page-body .collection-card:hover,#page-body .archive-card:hover{transform:translateY(-10px)!important;box-shadow:0 22px 36px -20px #0009;border-color:var(--ink)}
+}
+/* Modal backdrop remains blurred while the dialog rises independently. */
+.overlay{background:rgba(20,20,20,.35)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;animation:liquid-backdrop 300ms var(--liquid-ease) both!important}
+.overlay .dialog{animation:liquid-dialog 450ms var(--liquid-ease) both;box-shadow:0 24px 80px #0005}
+@keyframes liquid-backdrop{from{background:rgba(20,20,20,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}to{background:rgba(20,20,20,.35);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}}
+@keyframes liquid-dialog{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Original save control: theme-aware, restrained fill sweep and tactile feedback. */
+#editform .savebtn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 24px;border:1px solid var(--save-base);border-radius:4px;background:var(--save-base);color:var(--save-text);font:700 13px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;transition:transform 250ms var(--liquid-ease),color 250ms,box-shadow 250ms,border-color 250ms;cursor:pointer}
+#editform .savebtn::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--save-active);transform:scaleX(0);transform-origin:left;transition:transform 450ms var(--liquid-ease)}
+#editform .savebtn::after{content:'↗';font-size:16px;transition:transform 300ms var(--liquid-ease)}
+#editform .savebtn:hover,#editform .savebtn:focus-visible{color:var(--save-active-text);border-color:var(--save-active);transform:translateY(-2px);box-shadow:0 8px 18px -8px #0007}
+#editform .savebtn:hover::before,#editform .savebtn:focus-visible::before{transform:scaleX(1)}
+#editform .savebtn:hover::after{transform:translate(2px,-2px)}
+#editform .savebtn:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.overlay,.overlay .dialog{animation:none!important}#editform .savebtn,#editform .savebtn::before,#editform .savebtn::after{transition:none!important}}
+/* The opening owns the viewport until its reveal finishes. */
+.ark-intro{pointer-events:auto}
+/* Destination instrument curtain: keep the symbol and art visible throughout transfer. */
+.ark-transfer{background:var(--paper);will-change:opacity,transform}
+.ark-transfer.transfer-exit{animation:ark-transfer-reveal .5s cubic-bezier(.16,1,.3,1) both}
+@keyframes ark-transfer-reveal{from{opacity:1;clip-path:inset(0)}to{opacity:0;clip-path:inset(0 0 100% 0)}}
+@media(prefers-reduced-motion:reduce){.ark-intro,.ark-transfer{display:none!important}}

@@ -1,0 +1,1102 @@
+/* From Uiverse.io by Priyanshu02020 - https://uiverse.io/Priyanshu02020/popular-puma-87
+   MIT License, Copyright (c) Priyanshu02020 */
+.uv-heart .uv-heart-check{
+  display: none;
+}
+.uv-heart .like-button{
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  height: 48px;
+  width: 136px;
+  border-radius: 16px;
+  border: none;
+  background-color: #1d1d1d;
+  overflow: hidden;
+  box-shadow:
+    inset -2px -2px 5px rgba(255, 255, 255, 0.2),
+    inset 2px 2px 5px rgba(0, 0, 0, 0.1),
+    4px 4px 10px rgba(0, 0, 0, 0.4),
+    -2px -2px 8px rgba(255, 255, 255, 0.1);
+}
+.uv-heart .like{
+  width: 70%;
+  height: 100%;
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.uv-heart .like-icon{
+  fill: #505050;
+  height: 28px;
+  width: 28px;
+}
+.uv-heart .like-text{
+  color: #fcfcfc;
+  font-size: 16px;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+.uv-heart .like-count{
+  position: absolute;
+  right: 0;
+  width: 30%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #717070;
+  font-size: 16px;
+  border-left: 2px solid #4e4e4e;
+  transition: all 0.5s ease-out;
+}
+.uv-heart .like-count.two{
+  transform: translateY(40px);
+}
+.uv-heart .on:checked ~ .like .like-icon{
+  fill: #f1eee7;
+  animation: uv-enlarge 0.2s ease-out 1;
+  transition: all 0.2s ease-out;
+}
+.uv-heart .on:checked ~ .like-count.two{
+  transform: translateX(0);
+  color: #fcfcfc;
+}
+.uv-heart .on:checked ~ .like-count.one{
+  transform: translateY(-40px);
+}
+@keyframes uv-enlarge{
+  0% {
+    transform: scale(0.5);
+  }
+  100% {
+    transform: scale(1.2);
+  }
+}
+/* From Uiverse.io by Nawsome - https://uiverse.io/Nawsome/ugly-skunk-66
+   MIT License, Copyright (c) Nawsome */
+.uv-loader .loader{
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  width: 160px;
+  height: 100px;
+  margin-left: -80px;
+  margin-top: -50px;
+  border-radius: 5px;
+  background: #343434;
+  animation: uv-dot1_ 3s cubic-bezier(0.55,0.3,0.24,0.99) infinite;
+}
+.uv-loader .loader:nth-child(2){
+  z-index: 11;
+  width: 150px;
+  height: 90px;
+  margin-top: -45px;
+  margin-left: -75px;
+  border-radius: 3px;
+  background: #77736d;
+  animation-name: uv-dot2_;
+}
+.uv-loader .loader:nth-child(3){
+  z-index: 12;
+  width: 40px;
+  height: 20px;
+  margin-top: 50px;
+  margin-left: -20px;
+  border-radius: 0 0 5px 5px;
+  background: #bcb8af;
+  animation-name: uv-dot3_;
+}
+@keyframes uv-dot1_{
+  3%,97% {
+    width: 160px;
+    height: 100px;
+    margin-top: -50px;
+    margin-left: -80px;
+  }
+
+  30%,36% {
+    width: 80px;
+    height: 120px;
+    margin-top: -60px;
+    margin-left: -40px;
+  }
+
+  63%,69% {
+    width: 40px;
+    height: 80px;
+    margin-top: -40px;
+    margin-left: -20px;
+  }
+}
+@keyframes uv-dot2_{
+  3%,97% {
+    height: 90px;
+    width: 150px;
+    margin-left: -75px;
+    margin-top: -45px;
+  }
+
+  30%,36% {
+    width: 70px;
+    height: 96px;
+    margin-left: -35px;
+    margin-top: -48px;
+  }
+
+  63%,69% {
+    width: 32px;
+    height: 60px;
+    margin-left: -16px;
+    margin-top: -30px;
+  }
+}
+@keyframes uv-dot3_{
+  3%,97% {
+    height: 20px;
+    width: 40px;
+    margin-left: -20px;
+    margin-top: 50px;
+  }
+
+  30%,36% {
+    width: 8px;
+    height: 8px;
+    margin-left: -5px;
+    margin-top: 49px;
+    border-radius: 8px;
+  }
+
+  63%,69% {
+    width: 16px;
+    height: 4px;
+    margin-left: -8px;
+    margin-top: -37px;
+    border-radius: 10px;
+  }
+}
+/* From Uiverse.io by Ali-Tahmazi99 - https://uiverse.io/Ali-Tahmazi99/unlucky-termite-68
+   MIT License, Copyright (c) Ali-Tahmazi99 */
+.uv-menu input[type="checkbox"]{
+  -webkit-appearance: none;
+  display: none;
+  visibility: hidden;
+}
+.uv-menu .bar{
+  display: block;
+  position: relative;
+  cursor: pointer;
+  width: 50px;
+  height: 40px;
+}
+.uv-menu .bar span{
+  position: absolute;
+  width: 45px;
+  height: 7px;
+  background: #f1faee;
+  border-radius: 100px;
+  display: inline-block;
+  transition: 0.3s ease;
+  left: 0;
+}
+.uv-menu .bar span.top{
+  top: 0;
+}
+.uv-menu .bar span.middle{
+  top: 17px;
+}
+.uv-menu .bar span.bottom{
+  bottom: 0;
+}
+.uv-menu input[type]:checked ~ span.top{
+  transform: rotate(45deg);
+  transform-origin: top left;
+  width: 48px;
+  left: 5px;
+}
+.uv-menu input[type]:checked ~ span.bottom{
+  transform: rotate(-45deg);
+  transform-origin: top left;
+  width: 48px;
+  bottom: -1px;
+  box-shadow: 0 0 10px #495057;
+}
+.uv-menu input[type]:checked ~ span.middle{
+  transform: translateX(-20px);
+  opacity: 0;
+}
+/* From Uiverse.io by Praashoo7 (Prashant) - https://uiverse.io/Praashoo7/old-dingo-81
+   MIT License, Copyright (c) Praashoo7 (Prashant) */
+.uv-card .cardm{
+
+  position: absolute;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  top: 46.64%;
+
+  left: 50%;
+
+}
+.uv-card .card{
+
+  position: absolute;
+
+  width: 250px;
+
+  height: 130px;
+
+  border-radius: 25px;
+
+  background: whitesmoke;
+
+  color: black;
+
+  z-index: 2;
+
+  transition: .4s ease-in-out;
+
+}
+.uv-card .weather{
+
+  position: relative;
+
+  margin: 1em;
+
+}
+.uv-card .main{
+
+  font-size: 2em;
+
+  position: relative;
+
+  top: -3em;
+
+  left: 4.3em;
+
+}
+.uv-card .mainsub{
+
+  position: relative;
+
+  top: -10.2em;
+
+  left: 14em;
+
+  font-size: 0.6em;
+
+}
+.uv-card .card2{
+
+  position: absolute;
+
+  display: flex;
+
+  flex-direction: row;
+
+  width: 240px;
+
+  height: 130px;
+
+  border-radius: 35px;
+
+  background: white;
+
+  z-index: -1;
+
+  transition: .4s ease-in-out;
+
+}
+.uv-card .card:hover{
+
+  background-color: #dedbd3;
+
+  cursor: pointer;
+
+}
+.uv-card .card:hover + .card2{
+
+  height: 300px;
+
+  border-bottom-left-radius: 0px;
+
+  border-bottom-right-radius: 0px;
+
+}
+.uv-card .card:hover + .card2 .lower{
+
+  top: 20.2em;
+
+}
+.uv-card .upper{
+
+  display: flex;
+
+  flex-direction: row;
+
+  position: relative;
+
+  color: black;
+
+  left: 1.8em;
+
+  top: 0.5em;
+
+  gap: 4em;
+
+}
+.uv-card .humiditytext{
+
+  position: relative;
+
+  left: 3.6em;
+
+  top: 2.7em;
+
+  font-size: 0.6em;
+
+}
+.uv-card .airtext{
+
+  position: relative;
+
+  left: 3.8em;
+
+  top: 2.7em;
+
+  font-size: 0.6em;
+
+}
+.uv-card .lower{
+
+  display: flex;
+
+  flex-direction: row;
+
+  position: absolute;
+
+  text-align: center;
+
+  color: black;
+
+  left: 3em;
+
+  top: 1em;
+
+  margin-top: 0.7em;
+
+  font-size: 0.7em;
+
+  transition: .4s ease-in-out;
+
+}
+.uv-card .aqi{
+
+  margin-right: 3.25em;
+
+}
+.uv-card .realfeel{
+
+  margin-right: 1.8em;
+
+}
+.uv-card .card3{
+
+  position: absolute;
+
+  display: flex;
+
+  flex-direction: row;
+
+  justify-content: center;
+
+  align-items: center;
+
+  width: 240px;
+
+  height: 30px;
+
+  top: 4.7em;
+
+  left: -2.4em;
+
+  font-size: 1.24em;
+
+  border-bottom-left-radius: 35px;
+
+  border-bottom-right-radius: 35px;
+
+  background: #a6a298;
+
+  transition: .4s ease-in-out;
+
+}
+/* From Uiverse.io by liyaxu123 - https://uiverse.io/liyaxu123/warm-eel-62
+   MIT License, Copyright (c) liyaxu123 */
+.uv-input .form-control{
+  position: relative;
+  margin: 20px 0 40px;
+  width: 190px;
+}
+.uv-input .form-control input{
+  background-color: transparent;
+  border: 0;
+  border-bottom: 2px #fff solid;
+  display: block;
+  width: 100%;
+  padding: 15px 0;
+  font-size: 18px;
+  color: #fff;
+}
+.uv-input .form-control input:focus,.uv-input .form-control input:not(:placeholder-shown){
+  outline: 0;
+  border-bottom-color: #aaa69d;
+}
+.uv-input .form-control label{
+  position: absolute;
+  top: 15px;
+  left: 0;
+  pointer-events: none;
+}
+.uv-input .form-control label span{
+  display: inline-block;
+  font-size: 18px;
+  min-width: 5px;
+  color: #fff;
+  transition: 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+.uv-input .form-control input:focus+label span,.uv-input .form-control input:not(:placeholder-shown)+label span{
+  color: #aaa69d;
+  transform: translateY(-30px);
+}
+/* From Uiverse.io by marcelodolza (Marcelo Dolza), mahiatlinux (Maheswar Kumar) - https://uiverse.io/mahiatlinux/pretty-fox-61
+   MIT License, Copyright (c) marcelodolza (Marcelo Dolza), mahiatlinux (Maheswar Kumar) */
+.uv-send .button{
+
+  --primary: #dedbd3;
+
+  --neutral-1: #2e2e2e;
+
+  --neutral-2: #1a1a1a;
+
+  --radius: 14px;
+
+
+
+  cursor: pointer;
+
+  border-radius: var(--radius);
+
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+
+  border: none;
+
+  box-shadow: 0 0.5px 0.5px 1px rgba(0, 0, 0, 0.2),
+
+    0 10px 20px rgba(0, 0, 0, 0.2), 0 4px 5px 0px rgba(0, 0, 0, 0.05);
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  position: relative;
+
+  transition: all 0.3s ease;
+
+  min-width: 200px;
+
+  padding: 20px;
+
+  height: 68px;
+
+  font-family: "Galano Grotesque", Poppins, Montserrat, sans-serif;
+
+  font-style: normal;
+
+  font-size: 18px;
+
+  font-weight: 600;
+
+  color: #ffffff;
+
+  background: var(--neutral-1);
+
+}
+.uv-send .button:hover{
+
+  transform: scale(1.02);
+
+  box-shadow: 0 0 1px 2px rgba(255, 255, 255, 0.3),
+
+    0 15px 30px rgba(0, 0, 0, 0.3), 0 10px 3px -3px rgba(0, 0, 0, 0.04);
+
+}
+.uv-send .button:active{
+
+  transform: scale(1);
+
+  box-shadow: 0 0 1px 2px rgba(255, 255, 255, 0.3),
+
+    0 10px 3px -3px rgba(0, 0, 0, 0.2);
+
+}
+.uv-send .button:after{
+
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  border-radius: var(--radius);
+
+  border: 2.5px solid transparent;
+
+  background: linear-gradient(var(--neutral-1), var(--neutral-2)) padding-box,
+
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.45))
+
+      border-box;
+
+  z-index: 0;
+
+  transition: all 0.4s ease;
+
+}
+.uv-send .button:hover::after{
+
+  transform: scale(1.05, 1.1);
+
+  box-shadow: inset 0 -1px 3px 0 rgba(50, 50, 50, 1);
+
+}
+.uv-send .button::before{
+
+  content: "";
+
+  inset: 7px 6px 6px 6px;
+
+  position: absolute;
+
+  background: linear-gradient(to top, var(--neutral-1), var(--neutral-2));
+
+  border-radius: 30px;
+
+  filter: blur(0.5px);
+
+  z-index: 2;
+
+}
+.uv-send .state p{
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+}
+.uv-send .state .icon{
+
+  position: absolute;
+
+  left: 0;
+
+  top: 0;
+
+  bottom: 0;
+
+  margin: auto;
+
+  transform: scale(1.25);
+
+  transition: all 0.3s ease;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+}
+.uv-send .state .icon svg{
+
+  overflow: visible;
+
+}
+.uv-send .outline{
+
+  position: absolute;
+
+  border-radius: inherit;
+
+  overflow: hidden;
+
+  z-index: 1;
+
+  opacity: 0;
+
+  transition: opacity 0.4s ease;
+
+  inset: -2px -3.5px;
+
+}
+.uv-send .outline::before{
+
+  content: "";
+
+  position: absolute;
+
+  inset: -100%;
+
+  background: conic-gradient(
+
+    from 180deg,
+
+    transparent 60%,
+
+    rgb(22, 22, 22) 80%,
+
+    transparent 100%
+
+  );
+
+  animation: uv-spin 2s linear infinite;
+
+  animation-play-state: paused;
+
+}
+@keyframes uv-spin{
+
+  0% {
+
+    transform: rotate(0deg);
+
+  }
+
+  100% {
+
+    transform: rotate(360deg);
+
+  }
+
+}
+.uv-send .button:hover .outline{
+
+  opacity: 1;
+
+}
+.uv-send .button:hover .outline::before{
+
+  animation-play-state: running;
+
+}
+.uv-send .state p span{
+
+  display: block;
+
+  opacity: 0;
+
+  animation: uv-slideDown 0.8s ease forwards calc(var(--i) * 0.03s);
+
+}
+.uv-send .button:hover p span{
+
+  opacity: 1;
+
+  animation: uv-wave 0.5s ease forwards calc(var(--i) * 0.02s);
+
+}
+.uv-send .button.is-sent p span{
+
+  opacity: 1;
+
+  animation: uv-disapear 0.6s ease forwards calc(var(--i) * 0.03s);
+
+}
+@keyframes uv-wave{
+
+  30% {
+
+    opacity: 1;
+
+    transform: translateY(4px) translateX(0) rotate(0);
+
+  }
+
+  50% {
+
+    opacity: 1;
+
+    transform: translateY(-3px) translateX(0) rotate(0);
+
+    color: var(--primary);
+
+  }
+
+  100% {
+
+    opacity: 1;
+
+    transform: translateY(0) translateX(0) rotate(0);
+
+  }
+
+}
+@keyframes uv-slideDown{
+
+  0% {
+
+    opacity: 0;
+
+    transform: translateY(-20px) translateX(5px) rotate(-90deg);
+
+    color: var(--primary);
+
+    filter: blur(5px);
+
+  }
+
+  30% {
+
+    opacity: 1;
+
+    transform: translateY(4px) translateX(0) rotate(0);
+
+    filter: blur(0);
+
+  }
+
+  50% {
+
+    opacity: 1;
+
+    transform: translateY(-3px) translateX(0) rotate(0);
+
+  }
+
+  100% {
+
+    opacity: 1;
+
+    transform: translateY(0) translateX(0) rotate(0);
+
+  }
+
+}
+@keyframes uv-disapear{
+
+  from {
+
+    opacity: 1;
+
+  }
+
+  to {
+
+    opacity: 0;
+
+    transform: translateX(5px) translateY(20px);
+
+    color: var(--primary);
+
+    filter: blur(5px);
+
+  }
+
+}
+.uv-send .state--default .icon svg{
+
+  animation: uv-land 0.6s ease forwards;
+
+}
+.uv-send .button:hover .state--default .icon{
+
+  transform: rotate(45deg) scale(1.25);
+
+}
+.uv-send .button.is-sent .state--default svg{
+
+  animation: uv-takeOff 0.8s linear forwards;
+
+}
+.uv-send .button.is-sent .state--default .icon{
+
+  transform: rotate(0) scale(1.25);
+
+}
+@keyframes uv-takeOff{
+
+  0% {
+
+    opacity: 1;
+
+  }
+
+  60% {
+
+    opacity: 1;
+
+    transform: translateX(70px) rotate(45deg) scale(2);
+
+  }
+
+  100% {
+
+    opacity: 0;
+
+    transform: translateX(160px) rotate(45deg) scale(0);
+
+  }
+
+}
+@keyframes uv-land{
+
+  0% {
+
+    transform: translateX(-60px) translateY(30px) rotate(-50deg) scale(2);
+
+    opacity: 0;
+
+    filter: blur(3px);
+
+  }
+
+  100% {
+
+    transform: translateX(0) translateY(0) rotate(0);
+
+    opacity: 1;
+
+    filter: blur(0);
+
+  }
+
+}
+.uv-send .state--default .icon:before{
+
+  content: "";
+
+  position: absolute;
+
+  top: 50%;
+
+  height: 2px;
+
+  width: 0;
+
+  left: -5px;
+
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.5));
+
+}
+.uv-send .button.is-sent .state--default .icon:before{
+
+  animation: uv-contrail 0.8s linear forwards;
+
+}
+@keyframes uv-contrail{
+
+  0% {
+
+    width: 0;
+
+    opacity: 1;
+
+  }
+
+  8% {
+
+    width: 15px;
+
+  }
+
+  60% {
+
+    opacity: 0.7;
+
+    width: 80px;
+
+  }
+
+  100% {
+
+    opacity: 0;
+
+    width: 160px;
+
+  }
+
+}
+.uv-send .state{
+
+  padding-left: 29px;
+
+  z-index: 2;
+
+  display: flex;
+
+  position: relative;
+
+}
+.uv-send .state--default span:nth-child(4){
+
+  margin-right: 5px;
+
+}
+.uv-send .state--sent{
+
+  display: none;
+
+}
+.uv-send .state--sent svg{
+
+  transform: scale(1.25);
+
+  margin-right: 8px;
+
+}
+.uv-send .button.is-sent .state--default{
+
+  position: absolute;
+
+}
+.uv-send .button.is-sent .state--sent{
+
+  display: flex;
+
+}
+.uv-send .button.is-sent .state--sent span{
+
+  opacity: 0;
+
+  animation: uv-slideDown 0.8s ease forwards calc(var(--i) * 0.2s);
+
+}
+.uv-send .button.is-sent .state--sent .icon svg{
+
+  opacity: 0;
+
+  animation: uv-appear 1.2s ease forwards 0.8s;
+
+}
+@keyframes uv-appear{
+
+  0% {
+
+    opacity: 0;
+
+    transform: scale(4) rotate(-40deg);
+
+    color: var(--primary);
+
+    filter: blur(4px);
+
+  }
+
+  30% {
+
+    opacity: 1;
+
+    transform: scale(0.6);
+
+    filter: blur(1px);
+
+  }
+
+  50% {
+
+    opacity: 1;
+
+    transform: scale(1.2);
+
+    filter: blur(0);
+
+  }
+
+  100% {
+
+    opacity: 1;
+
+    transform: scale(1);
+
+  }
+
+}
+/* Integration: scoped layout, accessibility and monochrome palette. */
+.uv-heart {display:inline-block}
+.uv-heart .like-button {width:136px;height:48px}
+.uv-heart .uv-heart-check,.uv-menu input[type=checkbox] {display:block;visibility:visible;position:absolute;opacity:0;width:1px;height:1px}
+.uv-heart:focus-within .like-button,.uv-menu:focus-within .bar {outline:2px solid currentColor;outline-offset:4px}
+.uv-heart .like {position:relative;z-index:1}
+.uv-menu {display:inline-flex;color:var(--ink)}
+.uv-menu .bar {width:50px;height:40px;transform:scale(.65);transform-origin:center}
+.uv-menu .bar span {background:var(--ink)}
+.uv-loader {position:relative;display:inline-block;width:38px;height:28px;flex:none}
+.uv-loader .container {position:absolute;left:50%;top:50%;width:0;height:0;transform:scale(.22)}
+.uv-loader .loader {top:0;left:0}
+.uv-card {position:relative;height:330px;isolation:isolate;max-width:100%;overflow:hidden}
+.uv-card .cardm {top:65px;left:50%;z-index:0}
+.uv-card .card {box-shadow:0 12px 32px #0002}
+.uv-card .card2 {z-index:-1;box-shadow:0 12px 32px #0002}
+.uv-card .card:focus + .card2,.uv-card .card:focus-within + .card2,.uv-card .card2:hover {height:300px;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.uv-card .card:focus + .card2 .lower,.uv-card .card2:hover .lower {top:20.2em}
+.uv-input {display:block;flex:1;min-width:100px}
+.uv-input .form-control {width:100%;margin:18px 0 12px}
+.uv-input .form-control input {color:var(--ink);border-bottom-color:var(--ink);border-radius:0}
+.uv-input .form-control label span {color:var(--ink)}
+.uv-input .form-control input:focus+label span,.uv-input .form-control input:not(:placeholder-shown)+label span {color:#716d65}
+.uv-send {display:inline-block}
+.uv-send .button {min-width:160px;height:54px;padding:12px}
+.uv-send .button:focus-visible {outline:2px solid currentColor;outline-offset:4px}
+.uv-send .button .state {white-space:nowrap}
+.uv-send .button .state p {margin:0}
+.uv-send .button .icon {color:white}
+.uv-send .button.is-sent {pointer-events:none}
+@media(prefers-reduced-motion:reduce){.uv-loader .loader{animation:none!important}}
+
+.uv-input .form-control {display:block}
+.uv-input .form-control label {text-transform:none;letter-spacing:normal}
+.uv-input .form-control input {font-size:18px;margin:0;border:0;border-bottom:2px solid var(--ink);padding:15px 0}
+.uv-input .form-control input:focus {outline:none}
+.uv-input .form-control input:focus+label span,.uv-input .form-control input:not(:placeholder-shown)+label span {color:#716d65}
+.project .uv-heart {margin:12px 0 4px}
+.uv-card {height:380px}
+.uv-card .cardm {top:65px}
+.uv-card .card:focus-visible {outline:2px solid var(--ink);outline-offset:4px}
+.uv-card .card:focus-within + .card2 .lower {top:20.2em}
+.uv-card .card:hover + .card2,.uv-card .card:focus + .card2 {height:300px}
+.uv-menu .bar {cursor:pointer}
+.uv-menu .bar input:focus-visible {outline:none}
+@media(max-width:700px){.uv-card{height:380px}.uv-heart .like-button{width:136px}}
+/* 04.2.2: single-layer controls and original archive overview restored. */
+.project .uv-heart {margin:12px 0 4px;vertical-align:top}
+.uv-heart .like-button {border:0;outline:0;box-shadow:none;border-radius:12px;overflow:hidden;background:var(--ink);width:120px;height:42px}
+.uv-heart .like-count {border-left:1px solid #ffffff38}
+.uv-heart:focus-within .like-button {outline:2px solid var(--ink);outline-offset:3px}
+.field {margin:14px 0;letter-spacing:normal;text-transform:none}
+.field .uv-input {display:block;width:100%}
+.field .uv-input .form-control {margin:18px 0 8px}
+.field textarea {border:0;border-bottom:1px solid var(--ink);border-radius:0;background:transparent;resize:vertical;min-height:56px;padding:8px 0;font:inherit;outline-offset:3px}
+.field:has(textarea) {font:11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.dialog .field input {background:transparent}
+.quick-search {display:flex;align-items:center;gap:0;position:relative}
+.quick-search .search-trigger {display:grid;place-items:center;width:44px;height:44px;flex:none}
+.quick-search input {width:0;opacity:0;padding:0;border:0;background:transparent;color:var(--ink);transition:width .35s var(--ease),opacity .25s;pointer-events:none;outline:none}
+.quick-search:hover input,.quick-search:focus-within input,.quick-search.expanded input {width:clamp(100px,17vw,240px);opacity:1;pointer-events:auto;border-bottom:1px solid var(--ink);padding:8px 2px}
+.quick-search input:focus-visible {outline:1px solid var(--ink);outline-offset:2px}
+.nav {max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain}
+.nav button {transition:filter .25s var(--ease),opacity .25s var(--ease),padding .25s var(--ease);flex:none}
+.nav:has(button:hover) button:not(:hover),.nav:has(button:focus-visible) button:not(:focus-visible) {filter:blur(2px);opacity:.48}
+.nav button:hover,.nav button:focus-visible {filter:none;opacity:1;padding-left:14px}
+@media(max-width:700px){.quick-search:hover input,.quick-search:focus-within input,.quick-search.expanded input{width:110px}.navtools{gap:6px}}
+@media(prefers-reduced-motion:reduce){.nav:has(button:hover) button:not(:hover),.nav:has(button:focus-visible) button:not(:focus-visible){filter:none;opacity:.65}}
+.nav:has(.nav-focus) button:not(.nav-focus):not(:hover) {filter:blur(2px);opacity:.48}
+.nav button.nav-focus {filter:none;opacity:1}

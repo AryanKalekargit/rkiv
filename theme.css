@@ -1,0 +1,36 @@
+/* From Uiverse.io by cuzpq - https://uiverse.io/cuzpq/gentle-goat-72
+   MIT License, Copyright (c) cuzpq */
+.theme-control{display:inline-flex;align-items:center;flex:none}
+.arkive-theme-switch{--toggle-size:10px;appearance:none;-webkit-appearance:none;width:6.25em;height:3.125em;background:linear-gradient(to right,#efefef 50%,#2a2a2a 50%) no-repeat;background-size:205%;background-position:0;transition:.4s;border-radius:99em;position:relative;cursor:pointer;font-size:var(--toggle-size);margin:0;flex:none}
+.arkive-theme-switch::before{content:"";width:2.25em;height:2.25em;position:absolute;top:.438em;left:.438em;background:linear-gradient(to right,#efefef 50%,#2a2a2a 50%) no-repeat;background-size:205%;background-position:100%;border-radius:50%;transition:.4s}
+.arkive-theme-switch:checked::before{left:calc(100% - 2.25em - .438em);background-position:0}
+.arkive-theme-switch:checked{background-position:100%}
+/* Checked = light: dark track, white thumb on the left. */
+:root{color-scheme:light;--cover-alt:#d6d2c9;--on-alt:#232323}
+:root[data-theme=dark]{color-scheme:dark;--paper:#232323;--ink:#f1eee7;--muted:#b9b6af;--line:#77746e;--cover-alt:#45433f;--on-alt:#f1eee7}
+.project:nth-child(even) .cover{background:var(--cover-alt);color:var(--on-alt)}
+:root[data-theme=dark] .uv-input .form-control input:focus+label span,:root[data-theme=dark] .uv-input .form-control input:not(:placeholder-shown)+label span{color:var(--muted)}
+:root[data-theme=dark] .uv-send .button,:root[data-theme=dark] .uv-heart .like-button{color:var(--paper)}
+/* Hide scrollbar tracks, not scrolling itself. */
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+html,body{max-width:100%;overflow-x:clip}
+.top .navtools{min-width:0}
+.dialog{overscroll-behavior:contain;max-height:calc(100dvh - 32px)}
+.overlay{padding:16px}
+@media(max-width:700px){
+ .shell{padding:16px 5vw;min-height:100dvh}
+ .top{align-items:center;gap:8px;flex-wrap:wrap}
+ .brand{font-size:25px}.navtools{gap:5px!important}
+ .menu-toggle{width:40px;height:40px}.search-trigger{width:36px!important;height:40px!important}
+ .arkive-theme-switch{--toggle-size:8px}
+ .quick-search:hover input,.quick-search:focus-within input,.quick-search.expanded input{width:clamp(65px,20vw,110px)}
+ .nav{width:min(320px,100%);max-height:65dvh}
+ .hero h1,.pagehead{font-size:clamp(38px,11vw,70px);overflow-wrap:anywhere}
+ .hero{padding:28px 0 14px}.projects{gap:18px}.cover span{font-size:clamp(26px,8vw,48px)}
+ .projectline{align-items:flex-start;flex-wrap:wrap}.projectline .meta{text-align:left}
+ .dialog{padding:16px;width:100%}.dialog .sectionhead{margin-top:0}
+ .gatebottom form,.unlock{min-width:0;width:100%}.gateway{min-height:60dvh}
+ footer{flex-wrap:wrap;font-size:9px}.adminrow{flex-wrap:wrap}
+ .uv-heart .like-button{max-width:100%}
+}
+@media(max-width:380px){.top{gap:4px}.brand{font-size:21px}.navtools{gap:2px!important}.arkive-theme-switch{--toggle-size:7px}}

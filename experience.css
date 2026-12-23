@@ -1,0 +1,26 @@
+/* ARKIVE / motion system — warm graphite, paper and archival ochre. */
+:root{--marker:#d8a54b;--marker-ink:#242018;--motion-slow:1.5s;--motion-spring:cubic-bezier(.16,1,.3,1)}
+:root[data-theme=dark]{--marker:#e1b85f;--marker-ink:#211a0e}
+::selection{background:#d8a54b;color:#211b12}
+.marker-sweep{position:fixed;pointer-events:none;z-index:9999;background:linear-gradient(100deg,transparent 0%,#f6d88980 22%,#d8a54b65 65%,transparent 100%);transform-origin:left center;mix-blend-mode:multiply;animation:marker-draw .55s cubic-bezier(.2,.75,.25,1) both;border-radius:2px 8px 3px 5px}
+[data-theme=dark] .marker-sweep{mix-blend-mode:screen;opacity:.65}
+@keyframes marker-draw{0%{transform:scaleX(0) skewX(-8deg);opacity:.9}65%{transform:scaleX(1.02) skewX(-3deg);opacity:.7}100%{transform:scaleX(1);opacity:0}}
+.ark-intro{position:fixed;inset:0;z-index:100000;background:var(--paper);color:var(--ink);display:grid;place-items:center;pointer-events:none;overflow:hidden;transition:opacity .65s var(--motion-spring),clip-path .65s var(--motion-spring);clip-path:inset(0)}
+.ark-intro.intro-out{opacity:0;clip-path:inset(0 0 100% 0)}
+.intro-meta,.intro-foot{position:absolute;left:5%;right:5%;display:flex;justify-content:space-between;font:700 11px/1.4 monospace;letter-spacing:.16em}
+.intro-meta{top:5%;border-bottom:1px solid var(--line);padding-bottom:12px}.intro-foot{bottom:5%;align-items:center;gap:20px}.intro-foot i{height:2px;background:var(--ink);flex:1;transform-origin:left;animation:load-rule 2s var(--motion-spring) both}
+.intro-core{position:relative;text-align:center;isolation:isolate}.intro-word{font-size:clamp(64px,15vw,220px);font-weight:900;letter-spacing:-.085em;line-height:1;animation:word-reveal 1.6s var(--motion-spring) both}.intro-word span{color:var(--marker)}.intro-caption{font:700 10px monospace;letter-spacing:.25em;margin-top:18px;animation:caption-in 1.6s both}.intro-orbit{position:absolute;z-index:-1;inset:-45% 5%;border:1px solid var(--line);border-radius:50%;transform:rotate(-12deg);animation:orbit-in 2s var(--motion-spring) both}.intro-orbit:after,.intro-orbit:before{content:'';position:absolute;inset:12px;border:1px dashed var(--line);border-radius:50%}.intro-orbit:after{inset:-14px;border-style:solid;opacity:.4}
+@keyframes word-reveal{from{opacity:0;transform:translateY(35px) scale(.96);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}@keyframes caption-in{0%,35%{opacity:0;letter-spacing:.4em}100%{opacity:1;letter-spacing:.25em}}@keyframes orbit-in{from{opacity:0;transform:rotate(-30deg) scale(.7)}to{opacity:1;transform:rotate(-12deg) scale(1)}}@keyframes load-rule{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#editform .uv-input textarea[name=description]{height:52px;min-height:52px;max-height:none;overflow:hidden;box-sizing:border-box;line-height:1.3;padding:15px 0;resize:none}
+#editform .uv-input:has(textarea[name=description]){width:100%;display:block}
+.career-board,.archive-map{margin:48px 0;border-top:1px solid var(--line);padding-top:12px}.career-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}.career-metrics button{background:var(--paper);color:var(--ink);padding:20px;text-align:left;display:grid;gap:12px;transition:background .6s,transform .6s var(--motion-spring)}.career-metrics button:hover{background:var(--cover-alt);transform:translateY(-3px)}.career-metrics span,.connection-row small{font:700 12px monospace;text-transform:uppercase}.career-metrics strong{font-size:36px;letter-spacing:-.06em}.career-recent{padding:20px 0}.connection-row{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:14px 0}.connection-row button{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}.connection-row div{display:flex;flex-wrap:wrap;gap:12px}.connection-row small{color:var(--muted)}
+@media(max-width:600px){.connection-row{flex-wrap:wrap}.intro-meta{font-size:9px}.intro-orbit{inset:-30% 0}.career-metrics{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.ark-intro,.marker-sweep{display:none!important}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Replace the previous blue selection effect with the archive's ochre ink. */
+.selection-glint{display:none!important}
+#editform .uv-input textarea[name=description]{min-height:0!important;height:auto;line-height:1.3;overflow:hidden;padding:12px 0;box-sizing:border-box}
+#editform .uv-input:has(textarea[name=description]) .form-control{width:100%}
+#editform .uv-input:has(textarea[name=description]) label{left:0;right:0}
+/* Give the route artwork a slower, more physical settle. */
+.route-art{animation:art-settle 1.25s var(--motion-spring) both}
+@keyframes art-settle{from{opacity:0;transform:translateY(12px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}

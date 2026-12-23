@@ -1,0 +1,38 @@
+:root{--motion-ease:cubic-bezier(.16,1,.3,1);--motion-card:350ms;--motion-reveal:700ms}
+/* From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/afraid-falcon-17
+MIT License, Copyright (c) vinodjangid07 (Vinod Jangid) */
+.ark-backtop{left:50%;right:auto;bottom:24px;transform:translate(-50%,12px);width:50px;transition:width .3s,opacity .25s,transform .25s,visibility .25s}
+.ark-backtop.is-visible{transform:translate(-50%,0)}
+.ark-backtop:hover,.ark-backtop:focus-visible{width:140px}
+/* All route content uses one reveal lifecycle. Individual card hover uses transform, reveal uses translate. */
+.motion-reveal{opacity:0;translate:0 35px;transition:opacity var(--motion-reveal) var(--motion-ease) var(--motion-delay,0ms),translate var(--motion-reveal) var(--motion-ease) var(--motion-delay,0ms)}
+.motion-reveal.motion-visible{opacity:1;translate:0 0}
+#page-body .project,#page-body .collection-card,#page-body .archive-card{transition:transform var(--motion-card) var(--motion-ease),box-shadow var(--motion-card) var(--motion-ease),border-color var(--motion-card) var(--motion-ease)!important;transform:none!important}
+@media(hover:hover) and (pointer:fine){
+#page-body .project:hover,#page-body .collection-card:hover,#page-body .archive-card:hover{transform:translateY(-10px)!important;box-shadow:0 20px 32px -20px #0009;z-index:2}
+#page-body .project:hover .projectline strong{transform:none!important}
+#page-body .projects:has(.project:hover) .project:not(:hover),#page-body .collection-grid:has(.collection-card:hover) .collection-card:not(:hover){transform:none!important;filter:none!important;opacity:1}
+}
+.ark-cinema{position:fixed;inset:0;z-index:100000;background:var(--paper);color:var(--ink);display:grid;place-items:center;pointer-events:auto;transition:background .35s ease;overflow:hidden}
+.ark-cinema-word{font-family:Arial,Helvetica,sans-serif;font-size:clamp(70px,19vw,310px);font-weight:900;letter-spacing:-.09em;line-height:1;white-space:nowrap;display:flex}
+.ark-cinema-word span{display:inline-block;min-width:.45em;text-align:center}
+.ark-cinema.cinema-travel{background:transparent;pointer-events:none}
+.cinema-active .top .brand{opacity:0}
+.cinema-active .navtools>*{opacity:0}
+.cinema-nav .navtools>*{animation:cinema-nav .5s var(--motion-ease) both}
+.cinema-nav .navtools>*:nth-child(1){animation-delay:0ms}.cinema-nav .navtools>*:nth-child(2){animation-delay:100ms}.cinema-nav .navtools>*:nth-child(3){animation-delay:200ms}
+@keyframes cinema-nav{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.ark-backtop{bottom:max(16px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.motion-reveal{opacity:1;translate:none}.ark-cinema{display:none!important}}
+/* From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/light-cobra-86
+MIT License, Copyright (c) vinodjangid07 (Vinod Jangid), vinodjangid07 (Vinod Jangid) */
+.ark-delete{width:50px;height:50px;border:0;border-radius:50%;background:var(--ink);color:var(--paper);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 0 20px #0002;cursor:pointer;overflow:hidden;transition:background .3s;vertical-align:middle}
+.ark-delete svg{width:12px;fill:currentColor;transition:transform .5s}.ark-delete .bin-top{transform-origin:bottom right}.ark-delete:hover,.ark-delete:focus-visible{background:#d63838;color:white;gap:0}.ark-delete:hover .bin-top,.ark-delete:focus-visible .bin-top{transform:rotate(160deg)}
+@media(prefers-reduced-motion:reduce){.ark-save *,.ark-delete *{transition:none!important}.ark-delete:hover .bin-top{transform:none}}
+.editor-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px}
+.cinema-nav .navtools>*{opacity:1}
+/* Keep route entrance visible even if an observer is unavailable. */
+@media(prefers-reduced-motion:reduce){.motion-reveal{opacity:1!important;translate:none!important}}
+.cinema-active:not(.cinema-content) #page-body,.cinema-active:not(.cinema-content) footer{visibility:hidden}
+.cinema-content #page-body{animation:cinema-content-in .85s var(--motion-ease) both}
+@keyframes cinema-content-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}

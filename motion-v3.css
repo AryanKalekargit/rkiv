@@ -1,0 +1,31 @@
+
+/* Destination transfer: 2 seconds, radial depth and restrained typography. */
+.ark-route-v3{position:fixed;inset:0;z-index:90000;background:var(--paper);color:var(--ink);overflow:hidden;isolation:isolate;animation:transfer-in .22s ease-out both}
+.route-field,.ark-intro .intro-grid-v2{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,transparent 49.8%,var(--line) 50%,transparent 50.2%),linear-gradient(transparent 49.8%,var(--line) 50%,transparent 50.2%);background-size:28px 28px,100% 100%,100% 100%;opacity:.3;mask-image:radial-gradient(ellipse at center,#000,transparent 78%);z-index:-1}
+.route-meta{position:absolute;top:5%;left:5%;right:5%;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;font:600 10px/1.4 monospace;letter-spacing:.09em}
+.route-foot{top:auto;bottom:5%;border-bottom:0;border-top:1px solid var(--line);padding:12px 0 0}
+.route-stage{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
+.route-hero{position:relative;z-index:2;text-align:center;animation:hero-depth 1.65s cubic-bezier(.18,.7,.25,1) both}
+.route-symbol{width:clamp(74px,12vw,150px);aspect-ratio:1;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 0 0 5px var(--paper),0 0 0 6px var(--line)}
+.route-symbol svg{width:44%;height:44%}
+.route-heading{font-size:clamp(42px,8vw,112px);font-weight:800;line-height:1.05;letter-spacing:-.045em;max-width:90vw;overflow-wrap:anywhere}
+.route-satellites{position:absolute;inset:0;display:grid;place-items:center;z-index:1;pointer-events:none}
+.route-satellite{position:absolute;width:48px;aspect-ratio:1;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;opacity:0;animation:radial-out 1.35s var(--delay, 0ms) cubic-bezier(.15,.65,.25,1) both}
+.route-satellite svg{width:42%;height:42%}
+@keyframes radial-out{0%{opacity:0;transform:rotate(var(--angle)) translateX(0) scale(.35)}25%{opacity:.65}65%{opacity:.45;filter:blur(0)}100%{opacity:0;filter:blur(9px);transform:rotate(var(--angle)) translateX(min(43vw,400px)) scale(2)}}
+@keyframes hero-depth{0%{opacity:0;transform:translateZ(-160px) scale(.8)}25%{opacity:1}100%{opacity:1;transform:translateZ(60px) scale(1.12)}}
+@keyframes transfer-in{from{opacity:0}to{opacity:1}}
+.ark-route-v3.route-v3-exit{animation:transfer-out .45s ease-in both}
+@keyframes transfer-out{to{opacity:0;transform:scale(1.035)}}
+.ark-intro .intro-orbit{display:none!important}
+.ark-intro .intro-word{letter-spacing:-.095em!important;animation:word-settle 2.2s cubic-bezier(.2,.7,.2,1) both!important}
+@keyframes word-settle{from{opacity:0;letter-spacing:.025em;transform:scale(.96)}45%{opacity:1}to{opacity:1;letter-spacing:-.095em;transform:scale(1)}}
+.ark-intro .intro-grid-v2{z-index:-1;opacity:.38;background-size:32px 32px,100% 100%,100% 100%}
+.ark-intro:after{content:'';position:absolute;inset:12% 8%;pointer-events:none;border:1px solid var(--line);opacity:.25;z-index:-1;animation:frame-reveal 2.4s ease-out both}
+@keyframes frame-reveal{from{opacity:0;transform:scale(.94)}to{opacity:.25;transform:scale(1)}}
+@media(max-width:600px){.route-meta{font-size:8px}.route-satellite{width:32px}.route-heading{font-size:clamp(36px,10vw,64px)}}
+@media(prefers-reduced-motion:reduce){.ark-route-v3{display:none!important}}
+
+.intro-drafting{position:absolute;inset:0;pointer-events:none;z-index:-1;color:var(--muted);opacity:.42}
+.intro-drafting svg{width:100%;height:100%;stroke:currentColor;stroke-width:1;stroke-dasharray:600;stroke-dashoffset:600;animation:draft-in 2.3s ease-out both}
+@keyframes draft-in{to{stroke-dashoffset:0}}

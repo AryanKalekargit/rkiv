@@ -1,0 +1,2 @@
+# ARKIVE 04.6
+Monochrome technical motion update. One destination glyph, instrument ticks, segmented arcs and traced nodes; 2-second transfer with route commit at 750ms. Opening adds drafting telemetry, grid and scanning sweep; progress slows after 95%. Reduced motion respected. Existing localStorage keys unchanged. Open index.html after extraction. Browser interaction not verified; JS syntax and archive integrity checked.
