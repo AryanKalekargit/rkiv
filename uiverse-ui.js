@@ -1,23 +1,24 @@
-
-/* ARKIVE integration. Original Uiverse credits and MIT notices: uiverse.css. */
+/* RKIV integration. Original Uiverse credits and MIT notices: uiverse.css. */
 function enhanceUI(root) {
   // Original Uiverse checkbox / heart, one unique control per project.
   root.querySelectorAll('button[data-fav]').forEach(old=>{
-    const i=old.dataset.fav, wrap=document.createElement('span');
+    const i=+old.dataset.fav, p=db.projects[i];
+    if(!p)return;
+    const wrap=document.createElement('span');
     wrap.className='uv-heart';
     wrap.innerHTML=uvTemplates.heart;
     const input=wrap.querySelector('input'), label=wrap.querySelector('label');
     input.id='uv-heart-'+i; label.htmlFor=input.id;
     input.checked=old.getAttribute('aria-pressed')==='true';
-    input.setAttribute('aria-label','Favorite '+db.projects[+i].title);
+    input.setAttribute('aria-label','Favorite '+p.title);
     wrap.querySelector('.one').textContent='0';
     wrap.querySelector('.two').textContent='1';
     wrap.querySelector('.like-text').textContent='Likes';
     input.addEventListener('change',()=>{
-      const p=db.projects[+i], k=favKey(p);
-      let f=favorites().filter(x=>x!==k);
+      const k=favKey(p);
+      let f=favorites().filter(x=>x!==k&&x!==p.title);
       if(input.checked) f.push(k);
-      try{localStorage.setItem('arkive-favorites',JSON.stringify(f))}catch{}
+      setFavorites(f);
     });
     old.replaceWith(wrap);
   });
@@ -46,5 +47,4 @@ function enhanceUI(root) {
     [...label].forEach((ch,i)=>{const s=document.createElement('span');s.style.transitionDelay=(i*50)+'ms';s.textContent=ch===' '?'\u00a0':ch;lab.append(s)});
     control.append(lab);
   });
-
 }

@@ -1,4 +1,4 @@
-/* ARKIVE 05.4 — shared motion lifecycle. */
+/* RKIV 05.6 — shared motion lifecycle. */
 (function(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const ease='cubic-bezier(.16,1,.3,1)';
@@ -10,16 +10,17 @@
  window.addEventListener('scroll',updateTop,{passive:true});top.onclick=()=>window.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'});
  function reveals(){observer?.disconnect();if(reduced.matches||!('IntersectionObserver'in window))return;
   observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('motion-visible');observer.unobserve(e.target)}}),{threshold:0,rootMargin:'0px 0px 20px 0px'});
-  document.querySelectorAll('#page-body .hero, #page-body .sectionhead, #page-body .project, #page-body .collection-card, #page-body .archive-card, #page-body .listrow, #page-body .archive-map, #page-body .project-detail, #page-body .case-study, #page-body .notice, #page-body .resource, #page-body .search-page, #page-body .toolbar').forEach((el,i)=>{el.classList.add('motion-reveal');el.style.setProperty('--motion-delay',Math.min(i%3,2)*80+'ms');observer.observe(el)});
+  document.querySelectorAll('#page-body .hero, #page-body .sectionhead, #page-body .project, #page-body .collection-card, #page-body .archive-card, #page-body .listrow, #page-body .archive-map, #page-body .project-detail, #page-body .case-study, #page-body .notice, #page-body .resource, #page-body .search-page, #page-body .toolbar, #page-body .draft-card, #page-body .source-card, #page-body .profile-meta').forEach((el,i)=>{el.classList.add('motion-reveal');el.style.setProperty('--motion-delay',Math.min(i%3,2)*80+'ms');observer.observe(el)});
  }
  const oldRender=render;render=function(){oldRender();if(!unlocked){introCleanup?.();observer?.disconnect()}else reveals();updateTop()};
  // Restore the original architectural opening reveal; no shared giant logo.
  function intro(){
   if(reduced.matches)return;
   const o=document.createElement('div');o.className='ark-intro';o.setAttribute('aria-hidden','true');
-  o.innerHTML='<div class="intro-grid-v2"></div><div class="intro-scan-v2"></div><div class="intro-meta"><span>ARKIVE / SYSTEM</span><span>PRIVATE ARCHIVE</span></div><div class="intro-core"><div class="intro-orbit"></div><div class="intro-word">ARKIVE<span>.</span></div><div class="intro-caption">PERSONAL DIGITAL ARCHIVE</div></div><div class="intro-foot"><span>INITIALIZING</span><div class="intro-progress"><b></b></div><span class="intro-percent">000%</span></div>';
+  o.innerHTML='<div class="intro-grid-v2"></div><div class="intro-scan-v2"></div><div class="intro-meta"><span>RKIV / SYSTEM</span><span>PRIVATE ARCHIVE</span></div><div class="intro-core"><div class="intro-orbit"></div><div class="intro-word">RKIV<span>.</span></div><div class="intro-caption">PERSONAL DIGITAL ARCHIVE</div></div><div class="intro-foot"><span>INITIALIZING</span><div class="intro-progress"><b></b></div><span class="intro-percent">000%</span></div>';
   document.body.append(o);window.mountIntroTelemetry?.();let start=performance.now(),frame;
-  function tick(now){if(!o.isConnected)return;let t=Math.min(1,(now-start)/2100);o.querySelector('.intro-percent').textContent=String(Math.floor(t*100)).padStart(3,'0')+'%';if(t<1)frame=requestAnimationFrame(tick)}frame=requestAnimationFrame(tick);
+  const pctEl=o.querySelector('.intro-percent');
+  function tick(now){if(!o.isConnected)return;let t=Math.min(1,(now-start)/2100);let pct=t<=0.7?(t/0.7)*95:95+((t-0.7)/0.3)*5;pctEl.textContent=String(Math.floor(pct)).padStart(3,'0')+'%';if(t<1)frame=requestAnimationFrame(tick)}frame=requestAnimationFrame(tick);
   const exit=setTimeout(()=>o.classList.add('intro-out'),2100),end=setTimeout(clean,2800);
   function clean(){clearTimeout(exit);clearTimeout(end);cancelAnimationFrame(frame);o.remove();introCleanup=null}introCleanup=clean;
  }

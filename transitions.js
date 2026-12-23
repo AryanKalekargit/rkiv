@@ -10,6 +10,7 @@ const routeIcons={
  notes:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',
  favorites:'<path d="M12 20 4 12C0 6 8 2 12 8c4-6 12-2 8 4z"/>',
  admin:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/>',
+ inbox:'<path d="M4 13h4l2 3h4l2-3h4M5 5h14l2 8v6H3v-6z"/>',
  search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>'
 };
 function transitionTo(p,commit){
@@ -20,11 +21,12 @@ function transitionTo(p,commit){
  const finish=()=>{if(done)return;done=true;pendingRoute=null;try{commit()}catch(e){console.error('Navigation failed',e)} };
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
  const key=p.startsWith('project:')?'project':p;
- const labels={home:'Home',projects:'Projects',files:'File archive',timeline:'Timeline',achievements:'Certifications',notes:'Notes',favorites:'Favorites',admin:'Admin studio',project:'Project detail',search:'Search'};
- const title=key==='project'?(db.projects[+p.split(':')[1]]?.title||'Project detail'):(labels[key]||key);
+ const labels={home:'Home',projects:'Projects',files:'File archive',timeline:'Timeline',achievements:'Certifications',notes:'Notes',favorites:'Favorites',inbox:'Approval inbox',admin:'Admin studio',project:'Project detail',search:'Search'};
+ const resolvedProject=key==='project'?(typeof findProjectByRef==='function'?findProjectByRef(p.slice(8)):db.projects[+p.split(':')[1]]):null;
+ const title=key==='project'?(resolvedProject?.title||'Project detail'):(labels[key]||key);
  const icon=routeIcons[key]||routeIcons.projects;
  const c=document.createElement('div');routeCurtain=c;c.className='ark-transfer';c.setAttribute('aria-hidden','true');
- c.innerHTML=`<div class="transfer-art">${instrumentArt()}</div><div class="transfer-top"><span>ARKIVE / TRANSFER</span><span>ARCHIVE LINK · ACTIVE</span></div><div class="transfer-center"><div class="transfer-glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div><div class="transfer-title"></div></div><div class="transfer-bottom"><span>ROUTE / ${String(key).replace(/[^a-z0-9-]/gi,'').toUpperCase()}</span><span>SYNC → READY</span></div>`;
+ c.innerHTML=`<div class="transfer-art">${instrumentArt()}</div><div class="transfer-top"><span>RKIV / TRANSFER</span><span>ARCHIVE LINK · ACTIVE</span></div><div class="transfer-center"><div class="transfer-glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div><div class="transfer-title"></div></div><div class="transfer-bottom"><span>ROUTE / ${String(key).replace(/[^a-z0-9-]/gi,'').toUpperCase()}</span><span>SYNC → READY</span></div>`;
  c.querySelector('.transfer-title').textContent=title;document.body.append(c);pendingRoute=finish;
  routeTimers.push(setTimeout(()=>{if(token===routeMotion)finish()},750));
  routeTimers.push(setTimeout(()=>{if(token===routeMotion)c.classList.add('transfer-exit')},1500));

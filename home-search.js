@@ -11,7 +11,8 @@ function bindHomeSearch(form){
 }
 function scoreEntry(r,s,q){
  const norm=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'');
- const title=norm(r.title), type=norm(r.type), desc=norm(r.description), other=norm([s,r.year,r.project,r.linkLabel,r.url].join(' '));
+ const title=norm(r.title), type=norm(r.type), desc=norm(r.description);
+ const other=norm([s,r.year,r.project,r.linkLabel,r.url,r.repository,r.stack,(r.languages||[]).join(' '),(r.frameworks||[]).join(' '),(r.topics||[]).join(' ')].join(' '));
  const terms=norm(q).trim().split(/\s+/).filter(Boolean);if(!terms.length)return 0;
  let score=0;for(const t of terms){let n=title===t?120:title.startsWith(t)?90:title.includes(t)?65:type.includes(t)?35:desc.includes(t)?20:other.includes(t)?10:0;
  if(!n){ // modest typo tolerance for title words only
@@ -25,7 +26,10 @@ function paintHomeSearch(){
  if(!q){panel?.remove();body.classList.remove('search-active');body.querySelectorAll('.project').forEach(c=>{c.classList.remove('search-match','search-best');c.style.removeProperty('order')});return;}
  if(!panel){panel=document.createElement('section');panel.className='live-search';body.prepend(panel)}
  body.classList.add('search-active');
- const rows=sections.flatMap(s=>db[s].map((r,i)=>({s,r,i,score:scoreEntry(r,s,q)}))).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.r.title.localeCompare(b.r.title));
+ const rows=sections.flatMap(s=>{
+  const list=s==='projects'?visibleProjects():db[s];
+  return list.map(r=>({s,r,i:db[s].indexOf(r),score:scoreEntry(r,s,q)}));
+ }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.r.title.localeCompare(b.r.title));
  const visible=rows.filter(x=>searchFilter==='all'||x.s===searchFilter);
  panel.innerHTML=`<div class="live-head"><div><div class="eyebrow">Live archive search</div><h2>Results for “${esc(q)}”</h2></div><span class="meta">${visible.length} matches</span></div><div class="live-filters" aria-label="Filter search results">${['all',...sections].map(s=>`<button type="button" data-live-filter="${s}" aria-pressed="${s===searchFilter}">${s}</button>`).join('')}</div><div class="live-results">${visible.length?visible.map(({s,r,i},n)=>`<button class="live-hit" data-hit="${s}:${i}"><span class="meta">${esc(s)}${n===0?' / Best match':''}</span><strong>${esc(r.title)}</strong><span class="live-desc">${esc(r.type||r.description||'')}</span><span aria-hidden="true">↗</span></button>`).join(''):'<p class="notice">No matching entries in this category.</p>'}</div>`;
  // Rank the existing home cards too; nonmatches stay visible but subdued.

@@ -412,3 +412,35 @@ No build or install required. Use any of:
 - **Unused Uiverse integrations** (`unlucky-termite-68` menu checkbox, `old-dingo-81` adapted card, `pretty-fox-61` dark button) if desired.
 - **Git repository initialization** & clean baseline commit.
 - **Full browser verification** across desktop and mobile viewports.
+
+---
+
+## 19. Post-Baseline Changelog (Git Managed)
+
+Following commit `33bae38` (`baseline: ARKIVE 05.6 untouched + PROJECT_HANDOVER.md`), the following approved changes were implemented while preserving the exact `05.6` visual identity, opening reveal, symbol-based transitions, card hover blur isolation, and liquid scrolling:
+
+### A. Brand Shift: `ARKIVE` → `RKIV`
+- Updated `<title>`, `.brand` (`RKIV.`), gateway wordmark (`RKIV.`), opening reveal (`RKIV / SYSTEM`, `RKIV.`), transition header (`RKIV / TRANSFER`), footer (`RKIV / Personal digital archive · Phase 05.6 · RKIV edition`), backup export filename (`rkiv-backup.json`), and validation alerts.
+- Added transparent `localStorage`/`sessionStorage` migration from legacy `arkive-*` keys to `rkiv-*` keys (`migrateStorageKey()`) so existing browser data is never lost.
+- Preserved the existing development password in `config.js` (`window.RKIV_CONFIG`, fallback `'arkive'`) per handover guidance.
+
+### B. Baseline Bug Fixes
+1. Removed duplicate password label on the sign-in screen ([app.js](file:///c:/xampp/htdocs/rkiv/app.js), [uiverse-ui.js](file:///c:/xampp/htdocs/rkiv/uiverse-ui.js)).
+2. Changed `editor()` to merge `{ ...r, ...v }` instead of overwriting records, preserving `solution`, `github`, `sources`, `imported`, `manualFields`, and future metadata.
+3. Added `solution` to the project editor and reconciled `repository` / `github` display in [studio.js](file:///c:/xampp/htdocs/rkiv/studio.js).
+4. Assigned stable `id` values to all projects (`ensureProjectIds()`) and migrated favorites to key by `p.id` instead of `p.title`, fixing rename/delete regressions and empty favorites grid rendering.
+5. Synchronized the opening progress bar (`technical.css` `2.1s`) with `flow.js`'s percentage counter using the exact `0→95%→100%` piecewise curve.
+6. Eliminated 3 redundant boot `render()` calls (`flow.js` now triggers the single final `render()` + `intro()`).
+7. Removed dead `.selection-glint` `selectionchange` DOM churn in [studio.js](file:///c:/xampp/htdocs/rkiv/studio.js) (ochre `.marker-sweep` remains active).
+8. Wired `recordDeletion()` into project and section deletes and exposed `Undo last deletion ↶` in Admin Studio toolbar.
+9. Moved `flow.css`, `motion54.css`, and `liquid.css` into `<head>` in [index.html](file:///c:/xampp/htdocs/rkiv/index.html) (preserving exact cascade order) to prevent FOUC.
+
+### C. Project Discovery System & Approval Inbox ([discovery.js](file:///c:/xampp/htdocs/rkiv/discovery.js), [discovery.css](file:///c:/xampp/htdocs/rkiv/discovery.css))
+- **Separate Discovery Providers:** GitHub (public username or optional read-only token, fetches languages/topics/README), Vercel (deployments, live URLs, frameworks, linked repo), Google Drive (API v3 with `drive.readonly` OAuth token), plus offline **JSON manifest import**.
+- **Security:** API tokens live strictly in `sessionStorage` only — never hardcoded, never logged, never stored in `localStorage`, never exported in JSON backups, and automatically cleared on **Lock**.
+- **Draft / Approval Workflow:** New discoveries enter `db.projects` with `status: 'draft'` and appear only in the new **Inbox** route (with `inbox` transition symbol in [transitions.js](file:///c:/xampp/htdocs/rkiv/transitions.js)). Main archive views (`home`, `projects`, `favorites`, `archive-map`, search, command palette) show only `approved` entries.
+- **Duplicate Prevention & Multi-Source Association:** Matches candidates by `(provider, externalId)` → normalized GitHub `repoKey` → normalized URL → title slug, merging multiple sources (e.g., GitHub + Vercel) into a single project record's `sources[]`.
+- **Manual-Edit Preservation:** Any field edited by the owner in `editor()` is recorded in `manualFields[]`; future syncs and single-project metadata refreshes update the separate `imported` snapshot without ever overwriting owner-edited fields.
+- **Rejection Suppression:** Rejecting a draft records its source signatures in `db.rejected` so it does not reappear on future syncs; owners can allow items again from the **Rejected** tab.
+- **Missing Metadata Honesty:** Unextracted fields stay empty and are surfaced in `needsReview[]`; nothing is invented.
+- **Backward-Compatible Validation:** `validate()` continues to accept legacy pure-string `05.6` backups while validating the new structured project fields (`sources[]`, `imported{}`, `manualFields[]`, `needsReview[]`, `languages[]`, `frameworks[]`, `topics[]`, `rejected[]`).
