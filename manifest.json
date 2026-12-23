@@ -1,6 +1,6 @@
 {
-  "name": "RKIV — Digital archive",
-  "short_name": "RKIV",
+  "name": "rkiv.",
+  "short_name": "rkiv.",
   "description": "A private digital archive for discovering, organizing, and managing projects.",
   "start_url": "/",
   "scope": "/",

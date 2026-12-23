@@ -36,6 +36,11 @@ html,body{max-width:100%;overflow-x:clip}
 @media(max-width:380px){.top{gap:4px}.brand{font-size:21px}.navtools{gap:2px!important}.arkive-theme-switch{--toggle-size:7px}}
 /* Standalone PWA: full-bleed background and notch/gesture safe-area insets. */
 html,body{background-color:var(--paper)}
+.accent-dot{color:var(--marker,#d8a54b)!important;display:inline!important;animation:none!important}
+.rkiv-mark{text-transform:none!important}
+.wordmark{line-height:.92!important;padding-top:.06em}
+.rkiv-toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:96000;background:var(--ink);color:var(--paper);border:1px solid var(--line);padding:12px 18px;font:600 11px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 14px 36px #0004;opacity:0;pointer-events:none;transition:opacity .25s var(--ease),transform .25s var(--ease)}
+.rkiv-toast.is-visible{opacity:1;transform:translate(-50%,0)}
 @media(display-mode:standalone){
  .shell{padding-top:max(18px,env(safe-area-inset-top));padding-right:max(5vw,env(safe-area-inset-right));padding-bottom:max(18px,env(safe-area-inset-bottom));padding-left:max(5vw,env(safe-area-inset-left))}
 }

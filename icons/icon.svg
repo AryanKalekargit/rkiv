@@ -2,6 +2,6 @@
   <rect width="512" height="512" fill="#232323"/>
   <rect x="36" y="36" width="440" height="440" fill="none" stroke="#f1eee7" stroke-opacity="0.18" stroke-width="2"/>
   <path d="M36 96V36h60M416 36h60v60M36 416v60h60M416 476h60v-60" fill="none" stroke="#f1eee7" stroke-opacity="0.55" stroke-width="3"/>
-  <text x="242" y="304" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="146" letter-spacing="-10" fill="#f1eee7">RKIV</text>
-  <circle cx="426" cy="292" r="16" fill="#d8a54b"/>
+  <text x="236" y="302" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="162" letter-spacing="-11" fill="#f1eee7">rkiv</text>
+  <circle cx="404" cy="290" r="16" fill="#d8a54b"/>
 </svg>

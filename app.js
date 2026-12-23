@@ -12,8 +12,10 @@ const seed={
 };
 // Local development gate. This is not a security boundary.
 const cfg=window.RKIV_CONFIG||window.ARKIVE_CONFIG||{};
-const storageKey='rkiv-archive-v1', sessionKey='rkiv-unlocked-v1', favoritesKey='rkiv-favorites', recoveryKey='rkiv-recovery-v1';
+const storageKey='rkiv-archive-v1', sessionKey='rkiv-unlocked-v1', authKey='rkiv-auth-v1', favoritesKey='rkiv-favorites', recoveryKey='rkiv-recovery-v1';
+const AUTH_TTL_MS=30*24*60*60*1000; // 30-day persistent unlock session
 let db=structuredClone(seed), unlocked=false, page='home', editing=null, searchOpen=false, isAdmin=false;
+let suppressNextPop=false, lastBackAttempt=0, toastTimer=0;
 
 function migrateStorageKey(next,legacy,store=localStorage){
  try{
@@ -99,18 +101,78 @@ function loadLocal(){
  migrateStorageKey(favoritesKey,'arkive-favorites');
  migrateFavoritesToIds();
 }
+function isValidRoute(p){
+ if(!p)return false;
+ if(p==='home'||p==='favorites'||p==='inbox'||p==='admin'||p==='search'||sections.includes(p))return true;
+ if(p.startsWith('project:'))return Boolean(findProjectByRef(p.slice(8)));
+ return false;
+}
+function routeFromHash(){
+ const raw=decodeURIComponent((location.hash||'').replace(/^#/,''));
+ return isValidRoute(raw)?raw:'home';
+}
+function showToast(msg){
+ let el=document.querySelector('#rkiv-toast');
+ if(!el){el=document.createElement('div');el.id='rkiv-toast';el.className='rkiv-toast';el.setAttribute('role','status');document.body.append(el)}
+ el.textContent=msg;el.classList.add('is-visible');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('is-visible'),2200);
+}
+function ensureHistoryAnchor(activePage='home'){
+ if(typeof history==='undefined'||typeof history.replaceState!=='function')return;
+ const target=isValidRoute(activePage)?activePage:'home';
+ try{
+  if(!history.state||!history.state.rkiv){
+   history.replaceState({rkiv:true,guard:true,page:'home'},'','#home');
+   history.pushState({rkiv:true,page:target},'','#'+target);
+  }
+ }catch{}
+}
+function readPersistentAuth(){
+ try{
+  const raw=localStorage.getItem(authKey);
+  if(raw){
+   const parsed=JSON.parse(raw);
+   if(parsed&&typeof parsed.expiresAt==='number'&&Date.now()<parsed.expiresAt){
+    // Sliding 30-day renewal so opening once a month keeps the session active.
+    const next={unlockedAt:parsed.unlockedAt||Date.now(),expiresAt:Date.now()+AUTH_TTL_MS};
+    localStorage.setItem(authKey,JSON.stringify(next));
+    try{sessionStorage.setItem(sessionKey,'yes')}catch{}
+    return true;
+   }
+   localStorage.removeItem(authKey);
+  }
+  const legacy=migrateStorageKey(sessionKey,'arkive-unlocked-v1',sessionStorage);
+  if(legacy==='yes'){
+   localStorage.setItem(authKey,JSON.stringify({unlockedAt:Date.now(),expiresAt:Date.now()+AUTH_TTL_MS}));
+   return true;
+  }
+ }catch{}
+ return false;
+}
+function writePersistentAuth(){
+ const now=Date.now();
+ try{localStorage.setItem(authKey,JSON.stringify({unlockedAt:now,expiresAt:now+AUTH_TTL_MS}))}catch{}
+ try{sessionStorage.setItem(sessionKey,'yes')}catch{}
+}
+function clearPersistentAuth(){
+ try{localStorage.removeItem(authKey)}catch{}
+ try{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem('arkive-unlocked-v1')}catch{}
+}
 function boot(){
  loadLocal();
- try{
-  const s=migrateStorageKey(sessionKey,'arkive-unlocked-v1',sessionStorage);
-  unlocked=s==='yes';
- }catch{}
+ unlocked=readPersistentAuth();
  isAdmin=unlocked;
+ if(unlocked){
+  page=routeFromHash();
+  ensureHistoryAnchor(page);
+ }
 }
 function activate(){
  unlocked=true;isAdmin=true;
- try{sessionStorage.setItem(sessionKey,'yes')}catch{}
- page='home';render();window.scrollTo(0,0);
+ writePersistentAuth();
+ page='home';
+ ensureHistoryAnchor('home');
+ render();window.scrollTo(0,0);
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=async()=>{
@@ -140,9 +202,9 @@ let nav=()=>{
  const drafts=draftProjects().length;
  const pages=['home',...sections,'favorites',...(isAdmin?['inbox','admin']:[])];
  const label=p=>p==='inbox'&&drafts?`inbox (${drafts})`:p;
- return `<header class="top"><button class="brand" data-go="home">RKIV.</button>${unlocked?`<div class="navtools"><form class="quick-search" role="search"><button type="button" class="search-trigger" aria-label="Expand search" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input type="search" aria-label="Search archive" placeholder="Search archive…"></form><button class="menu-toggle" data-act="menu" aria-label="Open navigation" aria-expanded="false"><i></i><i></i><i></i></button></div><nav class="nav" hidden>${pages.map(p=>`<button class="mono ${page===p?'active':''}" data-go="${p}">${label(p)}</button>`).join('')}${btn('Lock','lock')}</nav>`:'<span class="mono">Private archive / 01</span>'}</header>`;
+ return `<header class="top"><button class="brand rkiv-mark" data-go="home">rkiv<span class="accent-dot">.</span></button>${unlocked?`<div class="navtools"><form class="quick-search" role="search"><button type="button" class="search-trigger" aria-label="Expand search" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input type="search" aria-label="Search archive" placeholder="Search archive…"></form><button class="menu-toggle" data-act="menu" aria-label="Open navigation" aria-expanded="false"><i></i><i></i><i></i></button></div><nav class="nav" hidden>${pages.map(p=>`<button class="mono ${page===p?'active':''}" data-go="${p}">${label(p)}</button>`).join('')}${btn('Lock','lock')}</nav>`:'<span class="mono">Private archive / 01</span>'}</header>`;
 };
-const foot=()=>`<footer><span>RKIV / Personal digital archive</span><span>Phase 05.6 · RKIV edition</span></footer>`;
+const foot=()=>`<footer><span><span class="rkiv-mark">rkiv<span class="accent-dot">.</span></span> / Personal digital archive</span><span>Phase 05.6 · <span class="rkiv-mark">rkiv<span class="accent-dot">.</span></span> edition</span></footer>`;
 const hero=(title,sub='')=>`<section class="hero enter"><div class="eyebrow">Archive / ${esc(page)}</div><h1>${esc(title)}</h1>${sub?`<p>${esc(sub)}</p>`:''}</section>`;
 const cover=p=>p.previewImage&&safeUrl(p.previewImage)?`<div class="cover has-preview"><img src="${esc(safeUrl(p.previewImage))}" alt="${esc(p.title)} preview" loading="lazy"><span>${esc(p.title)}</span></div>`:`<div class="cover"><span>${esc(p.title)}</span></div>`;
 const favorites=()=>{try{return JSON.parse(localStorage.getItem(favoritesKey)||'[]')}catch{return []}};
@@ -169,7 +231,7 @@ function homeCollections(){
 }
 function renderBase(){
  if(!unlocked){
-  app.innerHTML=`<main class="shell">${nav()}<section class="gateway"><h1 class="wordmark"><span>RKIV.</span></h1><div class="gatebottom"><div><div class="eyebrow">Access / 001</div><p>A private collection of projects, work and milestones.</p></div><form id="unlock"><div class="mono">Private access</div><div class="unlock"><input id="password" type="password" required placeholder="Password" aria-label="Password"><button class="send-btn" aria-label="Unlock">→</button></div><div class="error" role="alert"></div></form></div></section>${foot()}</main>`;
+  app.innerHTML=`<main class="shell">${nav()}<section class="gateway"><h1 class="wordmark"><span>rkiv<span class="accent-dot">.</span></span></h1><div class="gatebottom"><div><div class="eyebrow">Access / 001</div><p>A private collection of projects, work and milestones.</p></div><form id="unlock"><div class="mono">Private access</div><div class="unlock"><input id="password" type="password" required placeholder="Password" aria-label="Password"><button class="send-btn" aria-label="Unlock">→</button></div><div class="error" role="alert"></div></form></div></section>${foot()}</main>`;
   document.querySelector('#unlock').onsubmit=e=>{
    e.preventDefault();
    let err=document.querySelector('.error');
@@ -220,13 +282,37 @@ function renderBase(){
  if(page==='admin')document.querySelector('#importfile').onchange=importFile;
  if(page==='inbox'&&typeof window.bindInboxPage==='function')window.bindInboxPage();
 }
-function go(p,after){document.querySelector('.overlay')?.remove();transitionTo(p,()=>{page=p;render();window.scrollTo(0,0);if(after)after();});}
+function closeModal(fromPop=false){
+ const o=document.querySelector('.overlay');
+ if(o)o.remove();
+ if(!fromPop&&typeof history!=='undefined'&&history.state?.overlay){
+  suppressNextPop=true;
+  history.back();
+ }
+}
+function go(p,after,opts={}){
+ closeModal(Boolean(opts.fromHistory));
+ if(!opts.fromHistory&&unlocked&&typeof history!=='undefined'&&typeof history.pushState==='function'){
+  try{
+   ensureHistoryAnchor(page);
+   if(history.state?.page!==p){
+    history.pushState({rkiv:true,page:p},'','#'+p);
+   }
+  }catch{}
+ }
+ transitionTo(p,()=>{page=p;render();window.scrollTo(0,0);if(after)after();});
+}
 function modal(html){
- document.querySelector('.overlay')?.remove();
+ closeModal(true);
  let o=document.createElement('div');o.className='overlay';
  o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true">${html}</div>`;
  document.body.append(o);enhanceUI(o);
- o.onclick=e=>{if(e.target===o)o.remove()};
+ if(unlocked&&typeof history!=='undefined'&&typeof history.pushState==='function'){
+  try{
+   if(!history.state?.overlay)history.pushState({rkiv:true,page,overlay:true},'','#'+page);
+  }catch{}
+ }
+ o.onclick=e=>{if(e.target===o)closeModal()};
  o.querySelector('input')?.focus();
  return o;
 }
@@ -258,7 +344,7 @@ function editor(s,i){
   if(!confirm('Delete project “'+r.title+'”?'))return;
   if(typeof recordDeletion==='function')recordDeletion(s,i,structuredClone(r));
   db[s].splice(i,1);
-  if(await persist()){o.remove();render();}
+  if(await persist()){closeModal();render();}
  });
  o.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
@@ -285,7 +371,7 @@ function editor(s,i){
   }else{
    db[s][i]={...r,...v};
   }
-  if(await persist()){o.remove();render();}
+  if(await persist()){closeModal();render();}
  };
 }
 let searchQuery='', searchFilter='all';
@@ -331,7 +417,7 @@ async function importFile(e){
    migrateFavoritesToIds();
    await persist();render();
   }
- }catch{alert('Invalid RKIV backup.')}
+ }catch{alert('Invalid rkiv. backup.')}
  e.target.value='';
 }
 document.addEventListener('click',async e=>{
@@ -350,11 +436,13 @@ document.addEventListener('click',async e=>{
  if(d.detail!==undefined){go('project:'+d.detail);return}
  if(d.hit){let [s,i]=d.hit.split(':');if(s==='projects')go('project:'+i);else{go(s,()=>document.getElementById('entry-'+i)?.scrollIntoView({block:'center',behavior:'smooth'}))}return}
  let a=d.act;if(!a)return;
- if(a==='close')document.querySelector('.overlay')?.remove();
+ if(a==='close')closeModal();
  else if(a==='lock'){
-  try{sessionStorage.removeItem(sessionKey)}catch{}
+  clearPersistentAuth();
   window.rkivClearDiscoveryTokens?.();
-  unlocked=false;isAdmin=false;go('home');
+  unlocked=false;isAdmin=false;
+  try{if(typeof history!=='undefined'&&history.replaceState)history.replaceState({rkiv:true,locked:true},'','#access')}catch{}
+  go('home',null,{fromHistory:true});
  }
  else if(a==='search')search();
  else if(sections.includes(a)||a==='inbox')go(a);
@@ -375,8 +463,38 @@ document.addEventListener('click',async e=>{
  else if(a==='import')document.querySelector('#importfile').click();
 });
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape')document.querySelector('.overlay')?.remove();
+ if(e.key==='Escape')closeModal();
  if(unlocked&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search();}
 });
+if(typeof window.addEventListener==='function'){
+ window.addEventListener('popstate',e=>{
+  if(suppressNextPop){suppressNextPop=false;return;}
+  if(!unlocked)return;
+  if(document.querySelector('.overlay')){closeModal(true);return;}
+  const navEl=document.querySelector('.nav');
+  if(navEl&&!navEl.hidden){
+   navEl.hidden=true;
+   document.querySelector('.menu-toggle')?.setAttribute('aria-expanded','false');
+   try{history.pushState({rkiv:true,page},'','#'+page)}catch{}
+   return;
+  }
+  const st=e.state;
+  if(st&&st.guard){
+   const now=Date.now();
+   if(now-lastBackAttempt<2200){
+    lastBackAttempt=0;
+    history.back();
+    return;
+   }
+   lastBackAttempt=now;
+   try{history.pushState({rkiv:true,page:'home'},'','#home')}catch{}
+   if(page!=='home')go('home',null,{fromHistory:true});
+   else showToast('Swipe back again to exit rkiv.');
+   return;
+  }
+  const target=isValidRoute(st?.page)?st.page:routeFromHash();
+  if(target!==page)go(target,null,{fromHistory:true});
+ });
+}
 function render(){renderBase();enhanceUI(document.querySelector('#app'));window.mountThemeSwitch(document.querySelector('#app'));bindSearchPage();}
 boot();
