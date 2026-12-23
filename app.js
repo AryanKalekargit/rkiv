@@ -1,20 +1,20 @@
 const app=document.querySelector('#app');
 const sections=['projects','files','timeline','achievements','notes'];
-const projectEditableKeys=['title','type','year','description','problem','solution','stack','challenges','milestones','repository','url','linkLabel'];
 const seed={
  projects:[
-  {id:'proj_lifeline',status:'approved',title:'LIFELINE',type:'News aggregator',description:'A newsletter-style news archive bringing local, national and international stories together.',year:'2026'},
-  {id:'proj_pockety',status:'approved',title:'Pockety',type:'Finance workspace',description:'A personal expense tracking and budgeting workspace.',year:'2026'},
-  {id:'proj_dhishan',status:'approved',title:'DHISHAN',type:'Event registration',description:'A college event registration and ticketing platform.',year:'2026'},
-  {id:'proj_gaming-hub',status:'approved',title:'Gaming Hub',type:'Business system',description:'A gaming café management and billing concept.',year:'2026'}
+  {id:'proj_lifeline',status:'approved',visibility:'private',title:'LIFELINE',type:'News aggregator',description:'A newsletter-style news archive bringing local, national and international stories together.',year:'2026'},
+  {id:'proj_pockety',status:'approved',visibility:'private',title:'Pockety',type:'Finance workspace',description:'A personal expense tracking and budgeting workspace.',year:'2026'},
+  {id:'proj_dhishan',status:'approved',visibility:'private',title:'DHISHAN',type:'Event registration',description:'A college event registration and ticketing platform.',year:'2026'},
+  {id:'proj_gaming-hub',status:'approved',visibility:'private',title:'Gaming Hub',type:'Business system',description:'A gaming café management and billing concept.',year:'2026'}
  ],
  files:[],timeline:[],achievements:[],notes:[],rejected:[]
 };
-// Local development gate. This is not a security boundary.
+// Local development gate. This is not a security boundary without server-side RKIV_PASSWORD.
 const cfg=window.RKIV_CONFIG||window.ARKIVE_CONFIG||{};
 const storageKey='rkiv-archive-v1', sessionKey='rkiv-unlocked-v1', authKey='rkiv-auth-v1', favoritesKey='rkiv-favorites', recoveryKey='rkiv-recovery-v1';
 const AUTH_TTL_MS=30*24*60*60*1000; // 30-day persistent unlock session
 let db=structuredClone(seed), unlocked=false, page='home', editing=null, searchOpen=false, isAdmin=false;
+let showAccessGate=false, previewPublic=false;
 let suppressNextPop=false, lastBackAttempt=0, toastTimer=0;
 
 function migrateStorageKey(next,legacy,store=localStorage){
@@ -32,12 +32,16 @@ function genId(prefix='proj'){return prefix+'_'+(typeof crypto!=='undefined'&&cr
 function isStringArray(v){return Array.isArray(v)&&v.every(x=>typeof x==='string')}
 function isPlainObject(v){return Boolean(v)&&typeof v==='object'&&!Array.isArray(v)}
 function validateSource(src){return isPlainObject(src)&&typeof src.provider==='string'&&typeof src.externalId==='string'}
+function validateChangelogItem(item){
+ return isPlainObject(item)&&typeof item.title==='string'&&Object.values(item).every(v=>typeof v==='string');
+}
 function validateRecord(r,s){
  if(!isPlainObject(r)||typeof r.title!=='string')return false;
  if(s!=='projects')return Object.values(r).every(v=>typeof v==='string');
  const strArrFields=new Set(['manualFields','needsReview','languages','frameworks','topics']);
  for(const [k,v] of Object.entries(r)){
   if(k==='sources'){if(!Array.isArray(v)||!v.every(validateSource))return false;}
+  else if(k==='changelog'){if(!Array.isArray(v)||!v.every(validateChangelogItem))return false;}
   else if(k==='imported'){if(!isPlainObject(v)||!Object.values(v).every(x=>typeof x==='string'||isStringArray(x)))return false;}
   else if(strArrFields.has(k)){if(!isStringArray(v))return false;}
   else if(k==='discoveryConfidence'){if(typeof v!=='string'&&typeof v!=='number')return false;}
@@ -62,6 +66,7 @@ function ensureProjectIds(data){
   }
   seen.add(p.id);
   if(!p.status)p.status='approved';
+  if(p.visibility!=='public'&&p.visibility!=='private')p.visibility='private';
  });
  if(!Array.isArray(data.rejected))data.rejected=[];
  return data;
@@ -77,8 +82,11 @@ function migrateFavoritesToIds(){
  if(changed)setFavorites([...new Set(next)]);
 }
 
-function visibleProjects(){return db.projects.filter(p=>!p.status||p.status==='approved')}
+function approvedProjects(){return db.projects.filter(p=>!p.status||p.status==='approved')}
+function publicProjects(){return approvedProjects().filter(p=>p.visibility==='public')}
+function visibleProjects(){return (unlocked&&!previewPublic)?approvedProjects():publicProjects()}
 function draftProjects(){return db.projects.filter(p=>p.status==='draft')}
+function inPublicMode(){return !unlocked||previewPublic}
 function findProjectByRef(ref){
  if(ref===null||ref===undefined)return null;
  const s=String(ref);
@@ -87,23 +95,9 @@ function findProjectByRef(ref){
 }
 function projectRef(p){return p.id||String(db.projects.indexOf(p))}
 
-function loadLocal(){
- try{
-  const raw=migrateStorageKey(storageKey,'arkive-archive-v1');
-  if(raw){
-   const d=JSON.parse(raw);
-   if(validate(d))db=ensureProjectIds(d);
-  }else{
-   ensureProjectIds(db);
-  }
- }catch{ensureProjectIds(db);}
- migrateStorageKey(recoveryKey,'arkive-recovery-v1');
- migrateStorageKey(favoritesKey,'arkive-favorites');
- migrateFavoritesToIds();
-}
 function isValidRoute(p){
  if(!p)return false;
- if(p==='home'||p==='favorites'||p==='inbox'||p==='admin'||p==='search'||sections.includes(p))return true;
+ if(p==='home'||p==='access'||p==='favorites'||p==='inbox'||p==='admin'||p==='search'||sections.includes(p))return true;
  if(p.startsWith('project:'))return Boolean(findProjectByRef(p.slice(8)));
  return false;
 }
@@ -115,8 +109,10 @@ function showToast(msg){
  let el=document.querySelector('#rkiv-toast');
  if(!el){el=document.createElement('div');el.id='rkiv-toast';el.className='rkiv-toast';el.setAttribute('role','status');document.body.append(el)}
  el.textContent=msg;el.classList.add('is-visible');
- clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('is-visible'),2200);
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('is-visible'),2600);
 }
+window.rkivToast=showToast;
+
 function ensureHistoryAnchor(activePage='home'){
  if(typeof history==='undefined'||typeof history.replaceState!=='function')return;
  const target=isValidRoute(activePage)?activePage:'home';
@@ -133,7 +129,6 @@ function readPersistentAuth(){
   if(raw){
    const parsed=JSON.parse(raw);
    if(parsed&&typeof parsed.expiresAt==='number'&&Date.now()<parsed.expiresAt){
-    // Sliding 30-day renewal so opening once a month keeps the session active.
     const next={unlockedAt:parsed.unlockedAt||Date.now(),expiresAt:Date.now()+AUTH_TTL_MS};
     localStorage.setItem(authKey,JSON.stringify(next));
     try{sessionStorage.setItem(sessionKey,'yes')}catch{}
@@ -158,20 +153,62 @@ function clearPersistentAuth(){
  try{localStorage.removeItem(authKey)}catch{}
  try{sessionStorage.removeItem(sessionKey);sessionStorage.removeItem('arkive-unlocked-v1')}catch{}
 }
+
+function loadLocal(){
+ try{
+  const raw=migrateStorageKey(storageKey,'arkive-archive-v1');
+  if(raw){
+   const d=JSON.parse(raw);
+   if(validate(d))db=ensureProjectIds(d);
+  }else{
+   ensureProjectIds(db);
+  }
+ }catch{ensureProjectIds(db);}
+ migrateStorageKey(recoveryKey,'arkive-recovery-v1');
+ migrateStorageKey(favoritesKey,'arkive-favorites');
+ migrateFavoritesToIds();
+}
 function boot(){
  loadLocal();
  unlocked=readPersistentAuth();
  isAdmin=unlocked;
  if(unlocked){
   page=routeFromHash();
+  if(page==='access')page='home';
   ensureHistoryAnchor(page);
+ }else{
+  const h=routeFromHash();
+  if(h==='access')showAccessGate=true;
+  else if(h.startsWith('project:')){
+   const p=findProjectByRef(h.slice(8));
+   if(p&&(!p.status||p.status==='approved')&&p.visibility==='public')page=h;
+  }
  }
 }
+async function syncServerSession(password){
+ if(typeof fetch!=='function')return {mode:'local',ok:password===(cfg.password||'arkive')};
+ try{
+  const res=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+  if(res.status===404||res.status===405||res.status===503){
+   return {mode:'local',ok:password===(cfg.password||'arkive')};
+  }
+  return {mode:'server',ok:res.ok};
+ }catch{
+  return {mode:'local',ok:password===(cfg.password||'arkive')};
+ }
+}
+function clearServerSession(){
+ if(typeof fetch!=='function')return;
+ fetch('/api/auth',{method:'DELETE'}).catch(()=>{});
+}
 function activate(){
- unlocked=true;isAdmin=true;
+ unlocked=true;isAdmin=true;showAccessGate=false;previewPublic=false;
  writePersistentAuth();
  page='home';
  ensureHistoryAnchor('home');
+ if(typeof window.rkivConsumePendingShare==='function'&&window.rkivConsumePendingShare()){
+  page='inbox';
+ }
  render();window.scrollTo(0,0);
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -198,11 +235,22 @@ async function persist(){
 const safeUrl=s=>{try{let u=new URL(s);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}};
 const link=(url,label)=>safeUrl(url)?`<a class="resource" href="${esc(safeUrl(url))}" target="_blank" rel="noopener noreferrer">${esc(label||'Open link')} ↗</a>`:'';
 const btn=(label,action,extra='')=>`<button class="mono textbtn" data-act="${action}" ${extra}>${label}</button>`;
+
 let nav=()=>{
  const drafts=draftProjects().length;
+ const pubMode=inPublicMode();
+ const hasPublic=publicProjects().length>0;
+ if(pubMode){
+  const right=previewPublic
+   ?`<div class="navtools"><span class="source-tag">Public preview</span><button class="mono action-btn" data-act="exit-preview">Exit preview</button></div>`
+   :(hasPublic&&!showAccessGate
+    ?`<div class="navtools"><span class="mono public-badge">Public showcase</span><button class="mono action-btn" data-act="show-access">Sign in →</button></div>`
+    :`<span class="mono">Private archive / 01</span>`);
+  return `<header class="top"><button class="brand rkiv-mark" data-go="home">rkiv<span class="accent-dot">.</span></button>${right}</header>`;
+ }
  const pages=['home',...sections,'favorites',...(isAdmin?['inbox','admin']:[])];
  const label=p=>p==='inbox'&&drafts?`inbox (${drafts})`:p;
- return `<header class="top"><button class="brand rkiv-mark" data-go="home">rkiv<span class="accent-dot">.</span></button>${unlocked?`<div class="navtools"><form class="quick-search" role="search"><button type="button" class="search-trigger" aria-label="Expand search" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input type="search" aria-label="Search archive" placeholder="Search archive…"></form><button class="menu-toggle" data-act="menu" aria-label="Open navigation" aria-expanded="false"><i></i><i></i><i></i></button></div><nav class="nav" hidden>${pages.map(p=>`<button class="mono ${page===p?'active':''}" data-go="${p}">${label(p)}</button>`).join('')}${btn('Lock','lock')}</nav>`:'<span class="mono">Private archive / 01</span>'}</header>`;
+ return `<header class="top"><button class="brand rkiv-mark" data-go="home">rkiv<span class="accent-dot">.</span></button><div class="navtools"><form class="quick-search" role="search"><button type="button" class="search-trigger" aria-label="Expand search" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input type="search" aria-label="Search archive" placeholder="Search archive…"></form><button class="menu-toggle" data-act="menu" aria-label="Open navigation" aria-expanded="false"><i></i><i></i><i></i></button></div><nav class="nav" hidden>${pages.map(p=>`<button class="mono ${page===p?'active':''}" data-go="${p}">${label(p)}</button>`).join('')}${btn('Lock','lock')}</nav></header>`;
 };
 const foot=()=>`<footer><span><span class="rkiv-mark">rkiv<span class="accent-dot">.</span></span> / Personal digital archive</span><span>Phase 05.6 · <span class="rkiv-mark">rkiv<span class="accent-dot">.</span></span> edition</span></footer>`;
 const hero=(title,sub='')=>`<section class="hero enter"><div class="eyebrow">Archive / ${esc(page)}</div><h1>${esc(title)}</h1>${sub?`<p>${esc(sub)}</p>`:''}</section>`;
@@ -210,34 +258,75 @@ const cover=p=>p.previewImage&&safeUrl(p.previewImage)?`<div class="cover has-pr
 const favorites=()=>{try{return JSON.parse(localStorage.getItem(favoritesKey)||'[]')}catch{return []}};
 const setFavorites=arr=>{try{localStorage.setItem(favoritesKey,JSON.stringify(arr))}catch{}};
 const favKey=p=>p.id||p.title;
+
 const cards=(onlyFav=false)=>{
  const favs=favorites();
+ const pubMode=inPublicMode();
  const list=visibleProjects().filter(p=>!onlyFav||favs.includes(favKey(p))||favs.includes(p.title));
  if(!list.length)return '';
  return `<div class="projects stagger">${list.map(p=>{
   const i=db.projects.indexOf(p), isLiked=favs.includes(favKey(p))||favs.includes(p.title);
-  return `<article class="project"><button class="project-open" data-detail="${i}">${cover(p)}<div class="projectline"><strong>${esc(p.title)}</strong><span class="meta">${esc(p.type||'Project')} ↗</span></div></button><button class="heart ${isLiked?'liked':''}" data-fav="${i}" aria-label="Toggle favorite" aria-pressed="${isLiked}">♥</button></article>`;
+  const visTag=!pubMode&&p.visibility==='public'?'<span class="vis-pill">Public</span>':'';
+  return `<article class="project"><button class="project-open" data-detail="${i}">${cover(p)}<div class="projectline"><strong>${esc(p.title)} ${visTag}</strong><span class="meta">${esc(p.type||'Project')} ↗</span></div></button>${pubMode?'':`<button class="heart ${isLiked?'liked':''}" data-fav="${i}" aria-label="Toggle favorite" aria-pressed="${isLiked}">♥</button>`}</article>`;
  }).join('')}</div>`;
 };
 const overview=()=>{
  const approvedCount=visibleProjects().length;
  const otherCount=['files','timeline','achievements','notes'].reduce((n,k)=>n+db[k].length,0);
  const drafts=draftProjects().length;
+ const pubCount=publicProjects().length;
  const grid=sections.map(k=>`<div><b>${k==='projects'?approvedCount:db[k].length}</b><span>${k}</span></div>`).join('');
- return `<details class="archive-card"><summary><span><small>Archive overview / 01</small><strong>${approvedCount+otherCount} entries</strong></span><span class="expand-icon">+</span></summary><div class="overview-grid">${grid}${drafts?`<div><b>${drafts}</b><span><button class="mono textbtn" data-go="inbox">drafts ↗</button></span></div>`:''}</div></details>`;
+ return `<details class="archive-card"><summary><span><small>Archive overview / 01</small><strong>${approvedCount+otherCount} entries</strong></span><span class="expand-icon">+</span></summary><div class="overview-grid">${grid}${drafts?`<div><b>${drafts}</b><span><button class="mono textbtn" data-go="inbox">drafts ↗</button></span></div>`:''}<div><b>${pubCount}</b><span>public</span></div></div></details>`;
 };
 function homeCollections(){
  return ['files','timeline','achievements','notes'].filter(s=>db[s].length).map(s=>`<div class="sectionhead"><h2>${esc(s)}</h2>${btn('View index ↗',s)}</div><div class="collection-grid">${db[s].map(r=>`<article class="collection-card" tabindex="0"><span class="meta">${esc(s)} / ${esc(r.year||'')}</span><h3>${esc(r.title)}</h3><p>${esc(r.description||r.type||'')}</p>${link(r.url,r.linkLabel)}</article>`).join('')}</div>`).join('');
 }
+
+function renderGateway(){
+ const hasPublic=publicProjects().length>0;
+ const pendingShare=typeof window.rkivHasPendingShare==='function'&&window.rkivHasPendingShare();
+ const shareNotice=pendingShare?'<div class="notice">Shared link queued — unlock to save it to your Approval Inbox.</div>':'';
+ const backPublic=hasPublic?'<button type="button" class="mono textbtn" data-act="back-public" style="margin-top:12px">← View public showcase</button>':'';
+ app.innerHTML=`<main class="shell">${nav()}<section class="gateway">${shareNotice}<h1 class="wordmark"><span>rkiv<span class="accent-dot">.</span></span></h1><div class="gatebottom"><div><div class="eyebrow">Access / 001</div><p>A private collection of projects, work and milestones.</p>${backPublic}</div><form id="unlock"><div class="mono">Private access · 30-day session</div><div class="unlock"><input id="password" type="password" required placeholder="Password" aria-label="Password"><button class="send-btn" aria-label="Unlock">→</button></div><div class="error" role="alert"></div></form></div></section>${foot()}</main>`;
+ document.querySelector('#unlock').onsubmit=async e=>{
+  e.preventDefault();
+  const pw=document.querySelector('#password').value;
+  const err=document.querySelector('.error');
+  const result=await syncServerSession(pw);
+  if(result.ok)activate();
+  else{err.textContent='Incorrect password. Try again.';document.querySelector('#password').select();}
+ };
+}
+
+function renderPublicShowcase(){
+ const pub=publicProjects();
+ let body='';
+ if(page.startsWith('project:')){
+  const p=findProjectByRef(page.slice(8));
+  if(p&&(!p.status||p.status==='approved')&&p.visibility==='public'){
+   body=projectPage(p,db.projects.indexOf(p),{publicView:true});
+  }else{
+   page='home';
+   body=hero('Selected work.','Curated public projects from rkiv.')+cards();
+  }
+ }else{
+  body=hero('Selected work.',`Curated public index (${pub.length} published). Private archive, drafts and notes remain protected.`)+cards();
+ }
+ const previewBanner=previewPublic?'<div class="notice public-preview-banner"><span>Viewing public showcase as a visitor sees it.</span><button class="mono action-btn" data-act="exit-preview">Return to Private Archive</button></div>':'';
+ app.innerHTML=`<main class="shell">${nav()}<div id="page-body" style="flex:1">${previewBanner}${body}</div>${foot()}</main>`;
+}
+
 function renderBase(){
  if(!unlocked){
-  app.innerHTML=`<main class="shell">${nav()}<section class="gateway"><h1 class="wordmark"><span>rkiv<span class="accent-dot">.</span></span></h1><div class="gatebottom"><div><div class="eyebrow">Access / 001</div><p>A private collection of projects, work and milestones.</p></div><form id="unlock"><div class="mono">Private access</div><div class="unlock"><input id="password" type="password" required placeholder="Password" aria-label="Password"><button class="send-btn" aria-label="Unlock">→</button></div><div class="error" role="alert"></div></form></div></section>${foot()}</main>`;
-  document.querySelector('#unlock').onsubmit=e=>{
-   e.preventDefault();
-   let err=document.querySelector('.error');
-   if(document.querySelector('#password').value===(cfg.password||'arkive'))activate();
-   else{err.textContent='Incorrect password. Try again.';document.querySelector('#password').select();}
-  };
+  if(publicProjects().length&&!showAccessGate){
+   renderPublicShowcase();
+   return;
+  }
+  renderGateway();
+  return;
+ }
+ if(previewPublic){
+  renderPublicShowcase();
   return;
  }
  let body='';
@@ -262,26 +351,29 @@ function renderBase(){
  }
  else if(page==='admin'&&isAdmin){
   const hasUndo=Boolean(readLocal('rkiv-undo-v1',null));
-  body=hero('Admin studio.','Manage your archive. Changes are saved in this browser.')
-   +`<div class="toolbar">${btn('Export backup','export')}${btn('Import backup','import')} ${btn('Restore previous save','recover')}${hasUndo?` <button class="mono textbtn" data-studio="undo">Undo last deletion ↶</button>`:''}<input hidden type="file" id="importfile" accept="application/json"></div>`
+  const pubCount=publicProjects().length;
+  body=hero('Admin studio.','Manage your archive, visibility split and backups. Changes are saved in this browser.')
+   +`<div class="toolbar">${btn('Export backup','export')}${btn('Import backup','import')} ${btn('Restore previous save','recover')}${pubCount?` ${btn(`Preview public (${pubCount})`,'preview-public')}`:''}${hasUndo?` <button class="mono textbtn" data-studio="undo">Undo last deletion ↶</button>`:''}<input hidden type="file" id="importfile" accept="application/json"></div>`
    +sections.map(s=>{
     const rows=s==='projects'?db.projects.filter(p=>p.status!=='rejected'):db[s];
     return `<div class="sectionhead"><h2>${s} (${rows.length})</h2>${btn('+ Add','add',`data-section="${s}"`)}</div>`
      +rows.map(r=>{
       const i=db[s].indexOf(r);
       const badge=s==='projects'&&r.status==='draft'?' <span class="source-tag">Draft</span>':'';
-      return `<div class="listrow adminrow" tabindex="0"><span class="admin-name">${esc(r.title)}${badge}<span class="admin-preview"><span>${esc(r.description||'No description yet.')}</span>${safeUrl(r.url)?`<a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer" aria-label="Open project link">↗</a>`:''}</span></span><span>${btn('Edit','edit',`data-section="${s}" data-i="${i}"`)} ${s==='projects'?'':btn('Delete','delete',`data-section="${s}" data-i="${i}"`)}</span></div>`;
+      const visBtn=s==='projects'&&r.status!=='draft'?`<button class="mono vis-toggle ${r.visibility==='public'?'is-public':''}" data-toggle-vis="${i}" title="Toggle public vs private visibility">${r.visibility==='public'?'Public':'Private'}</button> `:'';
+      return `<div class="listrow adminrow" tabindex="0"><span class="admin-name">${esc(r.title)}${badge}<span class="admin-preview"><span>${esc(r.description||'No description yet.')}</span>${safeUrl(r.url)?`<a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer" aria-label="Open project link">↗</a>`:''}</span></span><span class="admin-row-actions">${visBtn}${btn('Edit','edit',`data-section="${s}" data-i="${i}"`)} ${s==='projects'?'':btn('Delete','delete',`data-section="${s}" data-i="${i}"`)}</span></div>`;
      }).join('');
    }).join('');
  }
  else if(page==='search'){body=searchPage();}
  else if(sections.includes(page)){
-  body=hero(page+'.')+(db[page].length?db[page].map((r,i)=>`<article class="listrow" id="entry-${i}"><h2>${esc(r.title)}</h2><div class="meta">${esc(r.type)} ${esc(r.year)}</div><p>${esc(r.description)}</p>${link(r.url,r.linkLabel)}</article>`).join(''):'<p class="notice">Nothing here yet. Add an entry in Admin studio.</p>');
+  body=hero(page+'.')+(db[page].length?db[page].map((r,i)=>`<article class="listrow" id="entry-${i}"><h2>${esc(r.title)}</h2><div class="meta">${esc(r.type)} ${esc(r.year)}${r.project?` · ${esc(r.project)}`:''}</div><p>${esc(r.description)}</p>${link(r.url,r.linkLabel)}</article>`).join(''):'<p class="notice">Nothing here yet. Add an entry in Admin studio.</p>');
  }
  app.innerHTML=`<main class="shell">${nav()}<div id="page-body" style="flex:1">${body}</div>${foot()}</main>`;
  if(page==='admin')document.querySelector('#importfile').onchange=importFile;
  if(page==='inbox'&&typeof window.bindInboxPage==='function')window.bindInboxPage();
 }
+
 function closeModal(fromPop=false){
  const o=document.querySelector('.overlay');
  if(o)o.remove();
@@ -316,6 +408,7 @@ function modal(html){
  o.querySelector('input')?.focus();
  return o;
 }
+
 function editor(s,i){
  const r=i===null?{}:db[s][i];
  const prefill={...r};
@@ -335,11 +428,14 @@ function editor(s,i){
   ]:[]),
   ['url','External URL'],
   ['linkLabel','Link label'],
-  ...(s==='files'?[['project','Project name (exact match)']]:[])
+  ...((s==='files'||s==='timeline')?[['project','Project name (exact match)']]:[])
  ];
+ const visSelect=s==='projects'
+  ?`<div class="field field-select"><label for="edit-visibility">Archive visibility</label><select id="edit-visibility" name="visibility"><option value="private" ${prefill.visibility!=='public'?'selected':''}>Private (behind 30-day sign-in)</option><option value="public" ${prefill.visibility==='public'?'selected':''}>Public showcase (visible at root domain)</option></select></div>`
+  :'';
  const manualNote=s==='projects'&&i!==null&&Array.isArray(r.sources)&&r.sources.length
   ?'<p class="meta manual-lock-note">Manual edits are automatically locked and preserved during future discovery syncs.</p>':'';
- const o=modal(`<div class="sectionhead"><h2>${i===null?'Add':'Edit'} ${esc(s)}</h2>${btn('Close ×','close')}</div>${manualNote}<form id="editform">${fields.map(([k,l])=>`<div class="field">${l}${['description','problem','solution','challenges','milestones'].includes(k)?`<textarea name="${k}">${esc(prefill[k]||'')}</textarea>`:`<input name="${k}" value="${esc(prefill[k]||'')}" ${k==='title'?'required':''}>`}</div>`).join('')}<div class="editor-actions"><button class="savebtn" type="submit">Save entry</button>${s==='projects'&&i!==null?'<button type="button" class="ark-delete" aria-label="Delete project" title="Delete project"><svg class="bin-top" viewBox="0 0 69 14" aria-hidden="true"><path d="M20.8 2.6 20 4.75H5C2 4.75 0 7 0 9.5s2 4.5 5 4.5h59c3 0 5-2 5-4.5s-2-4.75-5-4.75H49l-1-2.15C47 1 45 0 44 0H25c-2 0-3 1-4.2 2.6Z"/></svg><svg viewBox="0 0 69 57" aria-hidden="true"><path d="M64 1H5l3 48c.3 5 4 8 8 8h37c4 0 8-3 8-8Z"/></svg></button>':''}</div></form>`);
+ const o=modal(`<div class="sectionhead"><h2>${i===null?'Add':'Edit'} ${esc(s)}</h2>${btn('Close ×','close')}</div>${manualNote}<form id="editform">${fields.map(([k,l])=>`<div class="field">${l}${['description','problem','solution','challenges','milestones'].includes(k)?`<textarea name="${k}">${esc(prefill[k]||'')}</textarea>`:`<input name="${k}" value="${esc(prefill[k]||'')}" ${k==='title'?'required':''}>`}</div>`).join('')}${visSelect}<div class="editor-actions"><button class="savebtn" type="submit">Save entry</button>${s==='projects'&&i!==null?'<button type="button" class="ark-delete" aria-label="Delete project" title="Delete project"><svg class="bin-top" viewBox="0 0 69 14" aria-hidden="true"><path d="M20.8 2.6 20 4.75H5C2 4.75 0 7 0 9.5s2 4.5 5 4.5h59c3 0 5-2 5-4.5s-2-4.75-5-4.75H49l-1-2.15C47 1 45 0 44 0H25c-2 0-3 1-4.2 2.6Z"/></svg><svg viewBox="0 0 69 57" aria-hidden="true"><path d="M64 1H5l3 48c.3 5 4 8 8 8h37c4 0 8-3 8-8Z"/></svg></button>':''}</div></form>`);
  o.querySelector('.ark-delete')?.addEventListener('click',async()=>{
   if(!confirm('Delete project “'+r.title+'”?'))return;
   if(typeof recordDeletion==='function')recordDeletion(s,i,structuredClone(r));
@@ -354,12 +450,12 @@ function editor(s,i){
   if(v.url&&!safeUrl(v.url)){alert('Use a valid http or https URL.');return}
   if(s==='projects'&&i!==null&&r.title!==v.title){
    db.files.forEach(f=>{if(f.project===r.title)f.project=v.title});
+   db.timeline.forEach(t=>{if(t.project===r.title)t.project=v.title});
   }
   if(i===null){
-   const next=s==='projects'?{id:genId('proj'),status:'approved',...v}:v;
+   const next=s==='projects'?{id:genId('proj'),status:'approved',visibility:v.visibility||'private',...v}:v;
    db[s].push(next);
   }else if(s==='projects'){
-   // Merge into existing object so imported/discovery metadata and extra fields are NEVER wiped.
    const manual=new Set(Array.isArray(r.manualFields)?r.manualFields:[]);
    for(const [k,val] of Object.entries(v)){
     const prevVal=String(prefill[k]??'');
@@ -374,6 +470,7 @@ function editor(s,i){
   if(await persist()){closeModal();render();}
  };
 }
+
 let searchQuery='', searchFilter='all';
 function search(initial=''){
  if(page!=='home'){go('home');return;}
@@ -399,7 +496,6 @@ function bindSearchPage(){
  updateSearch();
 }
 function exportDb(){
- // Never include session discovery tokens in backup exports.
  const payload=Object.fromEntries(sections.map(s=>[s,db[s]]));
  payload.rejected=db.rejected||[];
  let a=document.createElement('a');
@@ -420,8 +516,18 @@ async function importFile(e){
  }catch{alert('Invalid rkiv. backup.')}
  e.target.value='';
 }
+
 document.addEventListener('click',async e=>{
  let b=e.target.closest('button');if(!b)return;let d=b.dataset;
+ if(d.toggleVis!==undefined&&isAdmin){
+  const idx=+d.toggleVis, p=db.projects[idx];if(!p)return;
+  const next=p.visibility==='public'?'private':'public';
+  const manual=new Set(Array.isArray(p.manualFields)?p.manualFields:[]);
+  manual.add('visibility');
+  db.projects[idx]={...p,visibility:next,manualFields:[...manual],updatedAt:new Date().toISOString()};
+  if(await persist()){showToast(`${p.title} → ${next}`);render();}
+  return;
+ }
  if(d.fav!==undefined){
   let p=db.projects[+d.fav];if(!p)return;
   let f=favorites().filter(x=>x!==p.title),k=favKey(p);
@@ -437,10 +543,15 @@ document.addEventListener('click',async e=>{
  if(d.hit){let [s,i]=d.hit.split(':');if(s==='projects')go('project:'+i);else{go(s,()=>document.getElementById('entry-'+i)?.scrollIntoView({block:'center',behavior:'smooth'}))}return}
  let a=d.act;if(!a)return;
  if(a==='close')closeModal();
+ else if(a==='show-access'){showAccessGate=true;render();document.querySelector('#password')?.focus();}
+ else if(a==='back-public'){showAccessGate=false;page='home';render();}
+ else if(a==='preview-public'){previewPublic=true;go('home');}
+ else if(a==='exit-preview'){previewPublic=false;go('admin');}
  else if(a==='lock'){
   clearPersistentAuth();
+  clearServerSession();
   window.rkivClearDiscoveryTokens?.();
-  unlocked=false;isAdmin=false;
+  unlocked=false;isAdmin=false;previewPublic=false;showAccessGate=false;
   try{if(typeof history!=='undefined'&&history.replaceState)history.replaceState({rkiv:true,locked:true},'','#access')}catch{}
   go('home',null,{fromHistory:true});
  }
@@ -464,7 +575,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')closeModal();
- if(unlocked&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search();}
+ if(unlocked&&!previewPublic&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search();}
 });
 if(typeof window.addEventListener==='function'){
  window.addEventListener('popstate',e=>{

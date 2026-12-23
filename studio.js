@@ -1,7 +1,6 @@
-/* RKIV 05.6 — local workspace enhancements. */
+/* rkiv. 05.6 — local workspace enhancements, project profile & development history. */
 function caseStudy(p){
  const fields=[['stack','Tech stack'],['problem','Problem'],['solution','Solution'],['challenges','Challenges'],['milestones','Milestones']].filter(([k])=>p[k]);
- const repoUrl=p.repository||p.github||'';
  const ghOnly=p.github&&p.repository&&p.github!==p.repository?link(p.github,'GitHub'):'';
  return (fields.length?`<section class="case-study"><div class="sectionhead"><h2>Case study</h2></div><div class="case-grid">${fields.map(([k,l])=>`<article><span class="meta">${l}</span><p>${esc(p[k])}</p></article>`).join('')}</div></section>`:'')+ghOnly;
 }
@@ -78,7 +77,7 @@ function palette(){
 // Add quick-view affordances after every render, without changing routes.
 const baseRender=render;
 render=function(){
- baseRender();if(!unlocked)return;const body=document.querySelector('#page-body');if(!body)return;
+ baseRender();if(!unlocked||previewPublic)return;const body=document.querySelector('#page-body');if(!body)return;
  if(page==='home'||page==='projects'||page==='favorites')body.querySelectorAll('.project').forEach(c=>{const i=c.querySelector('[data-detail]')?.dataset.detail;if(i!==undefined)c.insertAdjacentHTML('beforeend',`<button class="quick-peek" data-peek="projects:${i}" aria-label="Quick view project">↗</button>`)});
  if(page==='home')body.querySelectorAll('.collection-grid').forEach(grid=>{const s=grid.previousElementSibling?.querySelector('[data-act]')?.dataset.act;grid.querySelectorAll('.collection-card').forEach((c,i)=>{if(s)c.insertAdjacentHTML('beforeend',`<button class="quick-peek" data-peek="${s}:${i}" aria-label="Quick view">↗</button>`)})});
  if(sections.includes(page)&&page!=='projects')body.querySelectorAll('.listrow').forEach((c,i)=>c.insertAdjacentHTML('beforeend',`<button class="workspace-link" data-peek="${page}:${i}">Quick view ↗</button>`));
@@ -92,10 +91,37 @@ document.addEventListener('click',async e=>{
   if(await persist()){writeLocal(undoKey,null);render();}
  }
 });
-// Replace the older Ctrl+K home-search shortcut with the command palette.
-document.addEventListener('keydown',e=>{if(unlocked&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();palette()}},true);
+document.addEventListener('keydown',e=>{if(unlocked&&!previewPublic&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();palette()}},true);
 
-function projectPage(p,i){
+function developmentHistoryBlock(p,publicView){
+ const repo=p.repository||p.github||'';
+ const hasGitHub=Boolean(repo&&/github\.com\//i.test(repo)||(p.sources||[]).some(s=>s.provider==='github'||s.repoKey));
+ const linkedMilestones=db.timeline
+  .filter(t=>t.project===p.title)
+  .map(t=>({kind:'Milestone',title:t.title,date:t.year||'',detail:t.description||t.type||'',url:t.url||''}));
+ const gitFeed=Array.isArray(p.changelog)?p.changelog.map(c=>({kind:c.kind||'Commit',title:c.title,date:c.date||'',sha:c.sha||'',detail:c.author||'',url:c.url||''})):[];
+ const items=[...linkedMilestones,...gitFeed].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ if(!items.length&&(!hasGitHub||publicView))return '';
+ const syncBtn=!publicView&&isAdmin&&hasGitHub?`<button class="mono textbtn" data-history-sync="${esc(p.id)}">Sync GitHub history ↻</button>`:'';
+ const listHtml=items.length
+  ?`<div class="history-feed">${items.map(it=>`<div class="history-item">
+    <div class="history-meta">
+     <span class="source-tag">${esc(it.kind)}</span>
+     ${it.sha?`<span class="meta">${esc(it.sha)}</span>`:''}
+     ${it.date?`<span class="meta">${esc(it.date.slice(0,10))}</span>`:''}
+    </div>
+    <div class="history-body">
+     <strong>${esc(it.title)}</strong>
+     ${it.detail?`<p>${esc(it.detail)}</p>`:''}
+    </div>
+    ${safeUrl(it.url)?`<a class="history-link" href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener noreferrer" aria-label="Open entry">↗</a>`:''}
+   </div>`).join('')}</div>`
+  :`<p class="notice">No timeline milestones or GitHub commits synced yet. ${hasGitHub?'Click <strong>Sync GitHub history ↻</strong> to pull recent commits &amp; releases.':''}</p>`;
+ return `<section class="dev-history"><div class="sectionhead"><h2>Development history</h2>${syncBtn}</div>${listHtml}</section>`;
+}
+
+function projectPage(p,i,opts={}){
+ const publicView=Boolean(opts.publicView);
  const repo=p.repository||p.github||'';
  const isDraft=p.status==='draft';
  const sources=Array.isArray(p.sources)?p.sources:[];
@@ -105,16 +131,18 @@ function projectPage(p,i){
  const manual=Array.isArray(p.manualFields)?p.manualFields:[];
  const needs=Array.isArray(p.needsReview)?p.needsReview:[];
  const metaTags=[...langs,...fws,...topics];
- const hasMeta=Boolean(p.statusLabel||p.createdAt||p.updatedAt||metaTags.length||manual.length||needs.length);
- const draftBar=isDraft?`<div class="notice draft-banner"><div><strong>Draft pending approval</strong> — Review metadata before publishing to the main archive.${p.matchNote?`<br><small>${esc(p.matchNote)}</small>`:''}</div><div class="draft-actions"><button class="mono action-btn primary" data-disc-approve="${esc(p.id)}">Approve &amp; publish</button><button class="mono action-btn" data-act="edit" data-section="projects" data-i="${i}">Edit profile</button><button class="mono action-btn danger" data-disc-reject="${esc(p.id)}">Reject draft</button></div></div>`:'';
- const profileMeta=hasMeta?`<section class="profile-meta"><div class="sectionhead"><h2>Profile record</h2><span class="meta">${esc(isDraft?'Draft':(p.statusLabel||'Approved'))}</span></div><div class="meta-grid">${p.createdAt?`<div><span class="meta">Created</span><p>${esc(p.createdAt.slice(0,10))}</p></div>`:''}${p.updatedAt?`<div><span class="meta">Last updated</span><p>${esc(p.updatedAt.slice(0,10))}</p></div>`:''}${manual.length?`<div><span class="meta">Manual edits locked</span><p>${esc(manual.join(', '))}</p></div>`:''}${needs.length?`<div><span class="meta">Needs review</span><p>${esc(needs.join(', '))}</p></div>`:''}</div>${metaTags.length?`<div class="tag-strip">${metaTags.map(t=>`<span class="source-tag">${esc(t)}</span>`).join('')}</div>`:''}</section>`:'';
- const sourceBlock=sources.length?`<section class="profile-sources"><div class="sectionhead"><h2>Connected sources</h2>${isAdmin?`<button class="mono textbtn" data-disc-refresh="${esc(p.id)}">Refresh imported metadata ↻</button>`:''}</div>${sources.map(src=>`<div class="listrow source-row"><div><span class="source-tag">${esc(src.provider)}</span> <strong>${esc(src.name||src.externalId)}</strong>${src.repoKey?`<span class="meta"> · ${esc(src.repoKey)}</span>`:''}</div>${link(src.url,'Open source')}</div>`).join('')}</section>`:'';
+ const hasMeta=Boolean(p.statusLabel||p.createdAt||p.updatedAt||metaTags.length||(!publicView&&(manual.length||needs.length)));
+ const draftBar=!publicView&&isDraft?`<div class="notice draft-banner"><div><strong>Draft pending approval</strong> — Review metadata before publishing to the main archive.${p.matchNote?`<br><small>${esc(p.matchNote)}</small>`:''}</div><div class="draft-actions"><button class="mono action-btn primary" data-disc-approve="${esc(p.id)}">Approve &amp; publish</button><button class="mono action-btn" data-act="edit" data-section="projects" data-i="${i}">Edit profile</button><button class="mono action-btn danger" data-disc-reject="${esc(p.id)}">Reject draft</button></div></div>`:'';
+ const profileMeta=hasMeta?`<section class="profile-meta"><div class="sectionhead"><h2>Profile record</h2><span class="meta">${esc(isDraft?'Draft':(p.visibility==='public'?'Public showcase':(p.statusLabel||'Approved')))}</span></div><div class="meta-grid">${p.createdAt?`<div><span class="meta">Created</span><p>${esc(p.createdAt.slice(0,10))}</p></div>`:''}${p.updatedAt?`<div><span class="meta">Last updated</span><p>${esc(p.updatedAt.slice(0,10))}</p></div>`:''}${!publicView&&manual.length?`<div><span class="meta">Manual edits locked</span><p>${esc(manual.join(', '))}</p></div>`:''}${!publicView&&needs.length?`<div><span class="meta">Needs review</span><p>${esc(needs.join(', '))}</p></div>`:''}</div>${metaTags.length?`<div class="tag-strip">${metaTags.map(t=>`<span class="source-tag">${esc(t)}</span>`).join('')}</div>`:''}</section>`:'';
+ const sourceBlock=!publicView&&sources.length?`<section class="profile-sources"><div class="sectionhead"><h2>Connected sources</h2>${isAdmin?`<button class="mono textbtn" data-disc-refresh="${esc(p.id)}">Refresh imported metadata ↻</button>`:''}</div>${sources.map(src=>`<div class="listrow source-row"><div><span class="source-tag">${esc(src.provider)}</span> <strong>${esc(src.name||src.externalId)}</strong>${src.repoKey?`<span class="meta"> · ${esc(src.repoKey)}</span>`:''}</div>${link(src.url,'Open source')}</div>`).join('')}</section>`:'';
  const readmeBlock=p.readme?`<section class="case-study"><div class="sectionhead"><h2>README excerpt</h2></div><pre class="readme-box">${esc(p.readme)}</pre></section>`:'';
  const previewBlock=p.previewImage&&safeUrl(p.previewImage)?`<div class="detail-preview"><img src="${esc(safeUrl(p.previewImage))}" alt="${esc(p.title)} preview"></div>`:'';
- const adminEdit=!isDraft&&isAdmin?` <button class="mono textbtn" data-act="edit" data-section="projects" data-i="${i}">Edit profile</button>`:'';
+ const adminEdit=!publicView&&!isDraft&&isAdmin?`<button class="mono textbtn" data-act="edit" data-section="projects" data-i="${i}">Edit profile</button> `:'';
+ const backTarget=publicView?'home':(isDraft?'inbox':'projects');
+ const backLabel=publicView?'← Public showcase':(isDraft?'← Approval inbox':'← All projects');
  return `<section class="project-detail">${draftBar}${hero(p.title+'.',p.description||'')}${previewBlock}
- <div class="sectionhead"><span class="meta">${esc(p.type||'Project')} / ${esc(p.year||'')}</span><div>${adminEdit} <button class="mono textbtn" data-go="${isDraft?'inbox':'projects'}">${isDraft?'← Approval inbox':'← All projects'}</button></div></div>
- ${profileMeta}${caseStudy(p)}${link(p.url,p.linkLabel)}${link(repo,'Repository')}${sourceBlock}${readmeBlock}
- ${db.files.filter(f=>f.project===p.title).map(f=>`<article class="listrow"><h2>${esc(f.title)}</h2><p>${esc(f.description||'')}</p>${link(f.url,f.linkLabel)}</article>`).join('')}
+ <div class="sectionhead"><span class="meta">${esc(p.type||'Project')} / ${esc(p.year||'')}</span><div>${adminEdit}<button class="mono textbtn" data-go="${backTarget}">${backLabel}</button></div></div>
+ ${profileMeta}${caseStudy(p)}${link(p.url,p.linkLabel)}${link(repo,'Repository')}${developmentHistoryBlock(p,publicView)}${sourceBlock}${readmeBlock}
+ ${!publicView?db.files.filter(f=>f.project===p.title).map(f=>`<article class="listrow"><h2>${esc(f.title)}</h2><p>${esc(f.description||'')}</p>${link(f.url,f.linkLabel)}</article>`).join(''):''}
  </section>`;
 }

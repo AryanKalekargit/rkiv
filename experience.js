@@ -36,7 +36,7 @@
  // Linked archive graph uses explicit project associations, not inferred relationships.
  const priorRender=render;
  render=function(){
-  priorRender();if(!unlocked||page!=='home')return;
+  priorRender();if(!unlocked||previewPublic||page!=='home')return;
   const body=document.querySelector('#page-body');if(!body)return;
   const approved=visibleProjects();
   if(!approved.length)return;

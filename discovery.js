@@ -1,14 +1,15 @@
-/* RKIV 05.6 — Project Discovery System, Profile Generator & Approval Inbox.
- * Separate providers: GitHub, Vercel, Google Drive + offline manifest import.
- * Security: Tokens stay in sessionStorage only — never hardcoded, logged, or exported.
+/* rkiv. 05.6 — Project Discovery System, Profile Generator, Share Target & Proxy Client.
+ * Supports Server-Side Proxy (/api/discover/*) on Vercel AND local session-only fallback.
  */
 (function(){
  const prefsKey='rkiv-discovery-prefs-v1';
+ const pendingShareKey='rkiv-pending-share-v1';
  const tokenKeys={github:'rkiv-tok-github',vercel:'rkiv-tok-vercel',drive:'rkiv-tok-drive'};
  const editableFields=['title','type','year','description','problem','solution','stack','challenges','milestones','repository','url','linkLabel'];
- let inboxTab='drafts'; // 'drafts' | 'sources' | 'rejected'
+ let inboxTab='drafts';
  let lastSyncSummary=null;
  let syncBusy=false;
+ let proxyStatus={checked:false,available:false,serverAuthEnabled:false,authorized:false,providers:{github:false,vercel:false,drive:false},githubUsername:''};
 
  function getPrefs(){
   try{return JSON.parse(localStorage.getItem(prefsKey)||'{}')||{}}catch{return {}}
@@ -29,6 +30,23 @@
  window.rkivClearDiscoveryTokens=function(){
   Object.values(tokenKeys).forEach(k=>{try{sessionStorage.removeItem(k)}catch{}});
  };
+
+ async function refreshProxyStatus(force=false){
+  if(proxyStatus.checked&&!force)return proxyStatus;
+  if(typeof fetch!=='function'){proxyStatus.checked=true;return proxyStatus;}
+  try{
+   const res=await fetch('/api/discover/status',{credentials:'same-origin'});
+   if(res.ok){
+    const d=await res.json();
+    if(d&&d.available){
+     proxyStatus={checked:true,available:true,serverAuthEnabled:Boolean(d.serverAuthEnabled),authorized:Boolean(d.authorized),providers:d.providers||{github:false,vercel:false,drive:false},githubUsername:d.githubUsername||''};
+     return proxyStatus;
+    }
+   }
+  }catch{}
+  proxyStatus={checked:true,available:false,serverAuthEnabled:false,authorized:false,providers:{github:false,vercel:false,drive:false},githubUsername:''};
+  return proxyStatus;
+ }
 
  // ---------- Normalization & Deduplication ----------
  function normUrl(raw){
@@ -95,20 +113,16 @@
   const candUrls=new Set([sig.url,normUrl(candidate.fields.repository),normUrl(candidate.fields.url)].filter(Boolean));
   const candSlug=slugify(candidate.fields.title||src.name||'');
 
-  // 1. Exact provider + externalId
   let hit=db.projects.find(p=>(p.sources||[]).some(s=>s.provider===sig.provider&&s.externalId===sig.externalId));
   if(hit)return {project:hit,reason:`Matched existing ${sig.provider} source`};
-  // 2. Exact GitHub owner/repo key (links GitHub + Vercel automatically)
   if(candRepo){
    hit=db.projects.find(p=>projectRepoKeys(p).has(candRepo));
    if(hit)return {project:hit,reason:`Matched repository ${candRepo}`};
   }
-  // 3. Exact normalized URL match
   if(candUrls.size){
    hit=db.projects.find(p=>{const u=projectUrls(p);for(const c of candUrls){if(u.has(c))return true}return false});
    if(hit)return {project:hit,reason:'Matched existing URL'};
   }
-  // 4. Exact normalized title slug match
   if(candSlug&&candSlug!=='project'){
    hit=db.projects.find(p=>slugify(p.title)===candSlug);
    if(hit)return {project:hit,reason:`Matched project name “${hit.title}”`};
@@ -164,6 +178,7 @@
   const draft={
    id:genId('draft'),
    status:'draft',
+   visibility:'private',
    title:cand.fields.title||cand.source.name||'Untitled project',
    type:cand.fields.type,
    year:cand.fields.year,
@@ -196,30 +211,23 @@
   if(sameSourceUpdate)sources[srcIdx]=cand.source;
   else sources.push(cand.source);
 
-  // Store latest imported snapshot independently from owner-edited fields.
   const imported={...(existing.imported||{})};
-  for(const [k,v] of Object.entries(cand.fields)){
-   if(v)imported[k]=v;
-  }
+  for(const [k,v] of Object.entries(cand.fields)){if(v)imported[k]=v;}
   if(cand.meta.languages.length)imported.languages=[...new Set([...(imported.languages||[]),...cand.meta.languages])];
   if(cand.meta.frameworks.length)imported.frameworks=[...new Set([...(imported.frameworks||[]),...cand.meta.frameworks])];
   if(cand.meta.topics.length)imported.topics=[...new Set([...(imported.topics||[]),...cand.meta.topics])];
 
   let updatedFields=[];
   const next={...existing,sources,imported};
-  // Never overwrite any field listed in manualFields!
   for(const k of editableFields){
    const incoming=cand.fields[k];
-   if(!incoming)continue;
-   if(manual.has(k))continue;
+   if(!incoming||manual.has(k))continue;
    const current=String(existing[k]??'').trim();
-   // Fill empty fields, or update if refreshing from the exact same source.
    if(!current||(sameSourceUpdate&&current!==incoming)){
     next[k]=incoming;
     updatedFields.push(k);
    }
   }
-  // Merge structured non-manual metadata lists without inventing values.
   if(cand.meta.languages.length)next.languages=[...new Set([...(existing.languages||[]),...cand.meta.languages])];
   if(cand.meta.frameworks.length)next.frameworks=[...new Set([...(existing.frameworks||[]),...cand.meta.frameworks])];
   if(cand.meta.topics.length)next.topics=[...new Set([...(existing.topics||[]),...cand.meta.topics])];
@@ -254,14 +262,144 @@
   return summary;
  }
 
- // ---------- Provider Fetch Adapters ----------
+ // ---------- Quick URL & PWA Share Target Parsing ----------
+ function candidateFromSharedUrl(rawUrl,sharedTitle=''){
+  const cleanUrl=safeUrl(rawUrl);
+  if(!cleanUrl)throw Error('Enter a valid http or https URL (GitHub, Vercel, or Google Drive).');
+  const u=new URL(cleanUrl);
+  const host=u.hostname.toLowerCase().replace(/^www\./,'');
+  const parts=u.pathname.split('/').filter(Boolean);
+  if(host==='github.com'&&parts.length>=2){
+   const repoKey=`${parts[0]}/${parts[1].replace(/\.git$/,'')}`;
+   return {
+    provider:'github',
+    externalId:repoKey.toLowerCase(),
+    name:parts[1].replace(/\.git$/,''),
+    title:sharedTitle||humanizeName(parts[1].replace(/\.git$/,'')),
+    repoKey,
+    repository:`https://github.com/${repoKey}`,
+    sourceUrl:cleanUrl,
+    year:String(new Date().getFullYear())
+   };
+  }
+  if(host.endsWith('.vercel.app')||host==='vercel.com'){
+   const slug=host.endsWith('.vercel.app')?host.split('.')[0]:(parts[1]||parts[0]||'vercel-project');
+   return {
+    provider:'vercel',
+    externalId:host.endsWith('.vercel.app')?host:cleanUrl,
+    name:slug,
+    title:sharedTitle||humanizeName(slug),
+    url:cleanUrl,
+    sourceUrl:cleanUrl,
+    linkLabel:'Live deployment',
+    year:String(new Date().getFullYear())
+   };
+  }
+  if(host==='drive.google.com'||host==='docs.google.com'){
+   const driveId=(u.searchParams.get('id')||parts[parts.indexOf('d')+1]||parts[parts.indexOf('folders')+1]||cleanUrl);
+   const name=sharedTitle||'Shared Drive Project';
+   return {
+    provider:'drive',
+    externalId:String(driveId),
+    name,
+    title:name,
+    type:'Documentation',
+    url:cleanUrl,
+    sourceUrl:cleanUrl,
+    linkLabel:'Drive item',
+    year:String(new Date().getFullYear())
+   };
+  }
+  const fallbackName=sharedTitle||humanizeName(parts[parts.length-1]||host);
+  return {
+   provider:'custom',
+   externalId:cleanUrl,
+   name:fallbackName,
+   title:fallbackName,
+   url:cleanUrl,
+   sourceUrl:cleanUrl,
+   linkLabel:'Open link',
+   year:String(new Date().getFullYear())
+  };
+ }
+
+ function extractUrlFromShareParams(sp){
+  const direct=safeUrl(sp.get('url')||'');
+  if(direct)return direct;
+  const text=sp.get('text')||'';
+  const match=text.match(/https?:\/\/[^\s<>"']+/i);
+  return match?safeUrl(match[0]):'';
+ }
+
+ function captureIncomingShare(){
+  if(typeof location==='undefined'||!location.search)return;
+  const sp=new URLSearchParams(location.search);
+  const url=extractUrlFromShareParams(sp);
+  const title=(sp.get('title')||'').trim();
+  const isShare=sp.has('share-target')||Boolean(url);
+  if(!isShare||!url)return;
+  const payload={url,title,receivedAt:new Date().toISOString()};
+  try{
+   const cleanUrl=location.pathname+(location.hash||'');
+   if(typeof history!=='undefined'&&history.replaceState)history.replaceState(history.state,'',cleanUrl);
+  }catch{}
+  if(unlocked){
+   try{
+    const cand=candidateFromSharedUrl(payload.url,payload.title);
+    const summary=ingestCandidates([cand]);
+    lastSyncSummary={...summary,errors:[],running:false,time:new Date().toISOString(),source:'share'};
+    persist();
+    inboxTab='drafts';
+    page='inbox';
+    if(typeof window.rkivToast==='function')window.rkivToast('Captured shared link into Approval Inbox');
+   }catch{}
+  }else{
+   try{sessionStorage.setItem(pendingShareKey,JSON.stringify(payload))}catch{}
+  }
+ }
+ window.rkivHasPendingShare=function(){
+  try{return Boolean(sessionStorage.getItem(pendingShareKey))}catch{return false}
+ };
+ window.rkivConsumePendingShare=function(){
+  try{
+   const raw=sessionStorage.getItem(pendingShareKey);
+   if(!raw)return false;
+   sessionStorage.removeItem(pendingShareKey);
+   const payload=JSON.parse(raw);
+   const cand=candidateFromSharedUrl(payload.url,payload.title);
+   const summary=ingestCandidates([cand]);
+   lastSyncSummary={...summary,errors:[],running:false,time:new Date().toISOString(),source:'share'};
+   persist();
+   inboxTab='drafts';
+   return true;
+  }catch{return false}
+ };
+
+ // ---------- Provider Fetch Adapters (Proxy-first, Local fallback) ----------
+ async function fetchViaProxy(endpoint,query={}){
+  const qs=new URLSearchParams(Object.entries(query).filter(([,v])=>v!==''&&v!==undefined));
+  const url=`/api/discover/${endpoint}${qs.toString()?'?'+qs.toString():''}`;
+  const res=await fetch(url,{credentials:'same-origin'});
+  if(!res.ok){
+   let msg=`Proxy error (${res.status})`;
+   try{const err=await res.json();if(err?.error)msg=err.error;}catch{}
+   throw Error(msg);
+  }
+  return res.json();
+ }
+
  async function fetchGitHubProjects({username='',token='',skipForks=true}={}){
+  const st=await refreshProxyStatus();
+  if(st.available&&st.providers.github&&!token){
+   const data=await fetchViaProxy('github',{username,skipForks:skipForks?'1':'0'});
+   return Array.isArray(data.items)?data.items:[];
+  }
   const headers={'Accept':'application/vnd.github+json'};
   if(token)headers['Authorization']='Bearer '+token;
   let url='';
   if(token&&!username)url='https://api.github.com/user/repos?per_page=50&sort=updated';
   else if(username)url=`https://api.github.com/users/${encodeURIComponent(username.trim())}/repos?per_page=50&sort=updated`;
-  else throw Error('Enter a GitHub username or a read-only personal access token.');
+  else throw Error('Enter a GitHub username/token or configure GITHUB_TOKEN in Vercel.');
   const res=await fetch(url,{headers});
   if(!res.ok)throw Error(`GitHub API error (${res.status}). Check username or token permissions.`);
   const repos=await res.json();
@@ -271,7 +409,6 @@
    if(skipForks&&r.fork)continue;
    let languages=r.language?[r.language]:[];
    let readme='';
-   // Fetch languages & README best-effort (limited to keep sync snappy).
    if(out.length<20){
     try{
      const lr=await fetch(r.languages_url,{headers});
@@ -304,7 +441,12 @@
  }
 
  async function fetchVercelProjects({token='',teamId=''}={}){
-  if(!token)throw Error('Enter a read-only Vercel access token in this session.');
+  const st=await refreshProxyStatus();
+  if(st.available&&st.providers.vercel&&!token){
+   const data=await fetchViaProxy('vercel',{teamId});
+   return Array.isArray(data.items)?data.items:[];
+  }
+  if(!token)throw Error('Enter a read-only Vercel token or configure VERCEL_TOKEN in Vercel.');
   const qs=new URLSearchParams({limit:'50'});
   if(teamId.trim())qs.set('teamId',teamId.trim());
   const res=await fetch(`https://api.vercel.com/v9/projects?${qs.toString()}`,{
@@ -337,7 +479,12 @@
  }
 
  async function fetchDriveProjects({token='',folderId=''}={}){
-  if(!token)throw Error('Enter a read-only Google Drive OAuth access token in this session.');
+  const st=await refreshProxyStatus();
+  if(st.available&&st.providers.drive&&!token){
+   const data=await fetchViaProxy('drive',{folderId});
+   return Array.isArray(data.items)?data.items:[];
+  }
+  if(!token)throw Error('Enter a Google Drive OAuth token or configure GOOGLE_DRIVE_TOKEN / OAuth env vars in Vercel.');
   const qParts=['trashed = false'];
   if(folderId.trim()){
    const safeFolder=folderId.trim().replace(/[^a-zA-Z0-9_-]/g,'');
@@ -368,6 +515,59 @@
    createdAt:f.createdTime||'',
    updatedAt:f.modifiedTime||''
   }));
+ }
+
+ async function syncGitHubHistory(projectId){
+  const p=findProjectByRef(projectId);if(!p)return;
+  const repoKey=normRepoKey(p.repository||p.github||(p.sources||[]).find(s=>s.repoKey)?.repoKey||'');
+  if(!repoKey){alert('No GitHub repository URL linked to this project.');return;}
+  loading(true);
+  let changelog=[];
+  try{
+   const st=await refreshProxyStatus();
+   if(st.available&&st.providers.github){
+    const d=await fetchViaProxy('github-history',{repo:repoKey});
+    changelog=Array.isArray(d.items)?d.items:[];
+   }else{
+    const tok=getToken('github');
+    const headers={'Accept':'application/vnd.github+json'};
+    if(tok)headers['Authorization']='Bearer '+tok;
+    const [cRes,rRes]=await Promise.all([
+     fetch(`https://api.github.com/repos/${repoKey}/commits?per_page=8`,{headers}),
+     fetch(`https://api.github.com/repos/${repoKey}/releases?per_page=5`,{headers})
+    ]);
+    if(!cRes.ok)throw Error(`GitHub history error (${cRes.status})`);
+    const commits=await cRes.json();
+    const releases=rRes.ok?await rRes.json():[];
+    const relItems=(Array.isArray(releases)?releases:[]).map(rel=>({
+     kind:'Release',
+     title:rel.name||rel.tag_name||'Release',
+     date:rel.published_at||rel.created_at||'',
+     sha:rel.tag_name||'',
+     author:rel.author?.login||'',
+     url:rel.html_url||''
+    }));
+    const comItems=(Array.isArray(commits)?commits:[]).map(c=>({
+     kind:'Commit',
+     title:(c.commit?.message||'Commit').split('\n')[0].slice(0,120),
+     date:c.commit?.author?.date||'',
+     sha:String(c.sha||'').slice(0,7),
+     author:c.commit?.author?.name||c.author?.login||'',
+     url:c.html_url||''
+    }));
+    changelog=[...relItems,...comItems].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,12);
+   }
+   const idx=db.projects.indexOf(p);
+   db.projects[idx]={...db.projects[idx],changelog,updatedAt:new Date().toISOString()};
+   if(await persist()){
+    if(typeof window.rkivToast==='function')window.rkivToast(`Synced ${changelog.length} GitHub history entries`);
+    render();
+   }
+  }catch(e){
+   alert('History sync failed: '+e.message);
+  }finally{
+   loading(false);
+  }
  }
 
  // ---------- Approval & Sync Actions ----------
@@ -443,7 +643,7 @@
    return pSrcIds.has(c.source.provider+':'+c.source.externalId)||(c.source.repoKey&&pKeys.has(c.source.repoKey))||(c.source.url&&pUrls.has(normUrl(c.source.url)));
   });
   if(!matching.length){
-   alert(errors.length?'Refresh failed:\n'+errors.join('\n'):'No matching items returned from linked sources. Check session tokens in Approval Inbox → Sources.');
+   alert(errors.length?'Refresh failed:\n'+errors.join('\n'):'No matching items returned from linked sources. Check tokens or Vercel env vars.');
    return;
   }
   const idx=db.projects.indexOf(p);
@@ -480,14 +680,41 @@
   if(!lastSyncSummary)return '';
   if(lastSyncSummary.running)return `<div class="notice sync-banner"><span class="uv-loader" aria-hidden="true">${uvTemplates.loader}</span><span>${esc(lastSyncSummary.message)}</span></div>`;
   const errs=(lastSyncSummary.errors||[]).map(e=>`<div class="sync-err">${esc(e)}</div>`).join('');
-  return `<div class="notice sync-banner-done"><div class="meta">Last sync${lastSyncSummary.source==='manifest'?' (JSON manifest)':''}</div><p>${lastSyncSummary.created} draft(s) created · ${lastSyncSummary.merged} merged/updated · ${lastSyncSummary.skippedRejected} rejected skipped · ${lastSyncSummary.unchanged} unchanged</p>${errs}</div>`;
+  const mode=lastSyncSummary.source==='manifest'?' (JSON manifest)':(lastSyncSummary.source==='share'?' (Quick capture / Share)':'');
+  return `<div class="notice sync-banner-done"><div class="meta">Last sync${mode}</div><p>${lastSyncSummary.created} draft(s) created · ${lastSyncSummary.merged} merged/updated · ${lastSyncSummary.skippedRejected} rejected skipped · ${lastSyncSummary.unchanged} unchanged</p>${errs}</div>`;
+ }
+ function renderOneTapBar(){
+  const prefs=getPrefs();
+  const ghReady=Boolean(proxyStatus.providers.github||prefs.githubUser||getToken('github'));
+  const vcReady=Boolean(proxyStatus.providers.vercel||getToken('vercel'));
+  const drReady=Boolean(proxyStatus.providers.drive||getToken('drive'));
+  const readyCount=[ghReady,vcReady,drReady].filter(Boolean).length;
+  const proxyLabel=proxyStatus.available
+   ?(proxyStatus.serverAuthEnabled&&!proxyStatus.authorized
+    ?'Server Proxy detected — Lock & sign in once to authorize your 30-day HttpOnly proxy cookie.'
+    :`Server Proxy Active · ${Object.values(proxyStatus.providers).filter(Boolean).length}/3 env vars configured`)
+   :'Local Mode · Use public GitHub username, session token, or deploy on Vercel for one-tap proxy';
+  return `<div class="notice proxy-bar">
+   <div><div class="meta">Discovery engine</div><p>${esc(proxyLabel)}</p></div>
+   <div class="draft-actions"><button class="mono action-btn primary" data-disc-sync="all">${readyCount?`One-tap sync (${readyCount})`:'Sync configured'}</button></div>
+  </div>`;
+ }
+ function renderQuickCaptureBar(){
+  return `<form id="quick-capture-form" class="quick-capture">
+   <div class="meta">Quick capture / Android Share Target</div>
+   <div class="qc-row">
+    <input id="qc-url" type="url" placeholder="Paste any GitHub, Vercel, or Google Drive URL…" aria-label="Project URL to capture" required>
+    <button type="submit" class="mono action-btn primary">Capture draft ↗</button>
+   </div>
+  </form>`;
  }
  function renderDraftsTab(){
   const drafts=draftProjects();
+  const capture=renderQuickCaptureBar();
   if(!drafts.length){
-   return `<p class="notice">No drafts awaiting review. Open <strong>Sources &amp; Sync</strong> to discover projects from GitHub, Vercel, Google Drive, or import a JSON manifest.</p>`;
+   return capture+`<p class="notice">No drafts awaiting review. Use <strong>One-tap sync</strong> above, share a link from mobile Chrome, or open <strong>Sources &amp; Sync</strong>.</p>`;
   }
-  return `<div class="draft-list">${drafts.map(p=>{
+  return capture+`<div class="draft-list">${drafts.map(p=>{
    const i=db.projects.indexOf(p);
    const srcs=(p.sources||[]).map(s=>`<span class="source-tag">${esc(s.provider)}</span>`).join(' ');
    const needs=(p.needsReview||[]).length?`<div class="meta needs-review">Needs review: ${esc(p.needsReview.join(', '))}</div>`:'';
@@ -509,32 +736,32 @@
  }
  function renderSourcesTab(){
   const prefs=getPrefs();
-  const hasGH=Boolean(getToken('github'));
-  const hasVC=Boolean(getToken('vercel'));
-  const hasDR=Boolean(getToken('drive'));
-  const configured=[Boolean(prefs.githubUser||hasGH),hasVC,hasDR].filter(Boolean).length;
-  return `<div class="notice security-note"><div class="meta">Session-only credentials</div><p>API tokens are kept only in this tab’s <code>sessionStorage</code>, never hardcoded in source code, never written to <code>localStorage</code>, never included in JSON backups, and cleared when you click Lock.</p></div>
+  const hasGH=Boolean(getToken('github')), envGH=Boolean(proxyStatus.providers.github);
+  const hasVC=Boolean(getToken('vercel')), envVC=Boolean(proxyStatus.providers.vercel);
+  const hasDR=Boolean(getToken('drive')),  envDR=Boolean(proxyStatus.providers.drive);
+  const configured=[Boolean(envGH||prefs.githubUser||hasGH),Boolean(envVC||hasVC),Boolean(envDR||hasDR)].filter(Boolean).length;
+  return `<div class="notice security-note"><div class="meta">Server proxy &amp; session security</div><p>On Vercel, set <code>GITHUB_TOKEN</code>, <code>VERCEL_TOKEN</code>, and <code>GOOGLE_DRIVE_TOKEN</code> (or Google OAuth refresh vars) in encrypted environment variables for one-tap sync. Local session tokens stay in <code>sessionStorage</code> only and clear on Lock.</p></div>
   <div class="source-grid">
    <article class="source-card">
-    <div class="source-card-head"><h3>GitHub</h3><span class="meta">${hasGH?'Token active':(prefs.githubUser?'Public mode':'Not configured')}</span></div>
-    <p>Discover public repos by username, or private repos with a read-only token. Extracts description, languages, topics &amp; README.</p>
-    <div class="field"><label for="disc-gh-user">GitHub username (public)</label><input id="disc-gh-user" type="text" value="${esc(prefs.githubUser||'')}" placeholder="e.g. octocat" autocomplete="off"></div>
-    <div class="field"><label for="disc-gh-tok">Personal access token (optional, session only)</label><input id="disc-gh-tok" type="password" value="" placeholder="${hasGH?'•••••••• (saved in session)':'ghp_…'}" autocomplete="off"></div>
+    <div class="source-card-head"><h3>GitHub</h3><span class="meta">${envGH?'Server proxy ready':(hasGH?'Token active':(prefs.githubUser?'Public mode':'Not configured'))}</span></div>
+    <p>Discover repos, languages, topics, README &amp; commit/release history. Server proxy uses <code>GITHUB_TOKEN</code>.</p>
+    <div class="field"><label for="disc-gh-user">GitHub username (optional if token set)</label><input id="disc-gh-user" type="text" value="${esc(prefs.githubUser||proxyStatus.githubUsername||'')}" placeholder="e.g. AryanKalekargit" autocomplete="off"></div>
+    <div class="field"><label for="disc-gh-tok">Local override token (optional, session only)</label><input id="disc-gh-tok" type="password" value="" placeholder="${hasGH?'•••••••• (saved in session)':(envGH?'Handled by Vercel env':'ghp_…')}" autocomplete="off"></div>
     <label class="disc-check"><input id="disc-gh-forks" type="checkbox" ${prefs.skipForks!==false?'checked':''}> Skip forked repositories</label>
     <div class="draft-actions"><button class="mono action-btn primary" data-disc-sync="github">Sync GitHub</button></div>
    </article>
    <article class="source-card">
-    <div class="source-card-head"><h3>Vercel</h3><span class="meta">${hasVC?'Token active':'Token required'}</span></div>
-    <p>Discover deployments, live URLs &amp; frameworks. Automatically merges with matching GitHub repositories to prevent duplicates.</p>
+    <div class="source-card-head"><h3>Vercel</h3><span class="meta">${envVC?'Server proxy ready':(hasVC?'Token active':'Env / token required')}</span></div>
+    <p>Discover deployments, live URLs &amp; frameworks. Merges automatically with matching GitHub repos.</p>
     <div class="field"><label for="disc-vc-team">Team ID (optional)</label><input id="disc-vc-team" type="text" value="${esc(prefs.vercelTeam||'')}" placeholder="team_…" autocomplete="off"></div>
-    <div class="field"><label for="disc-vc-tok">Read-only API token (session only)</label><input id="disc-vc-tok" type="password" value="" placeholder="${hasVC?'•••••••• (saved in session)':'Vercel token'}" autocomplete="off"></div>
+    <div class="field"><label for="disc-vc-tok">Local override token (optional, session only)</label><input id="disc-vc-tok" type="password" value="" placeholder="${hasVC?'•••••••• (saved in session)':(envVC?'Handled by Vercel env':'Vercel token')}" autocomplete="off"></div>
     <div class="draft-actions"><button class="mono action-btn primary" data-disc-sync="vercel">Sync Vercel</button></div>
    </article>
    <article class="source-card">
-    <div class="source-card-head"><h3>Google Drive</h3><span class="meta">${hasDR?'Token active':'OAuth token required'}</span></div>
-    <p>Discover project folders or docs via Drive API v3 using a read-only OAuth token (<code>drive.readonly</code> scope).</p>
+    <div class="source-card-head"><h3>Google Drive</h3><span class="meta">${envDR?'Server proxy ready':(hasDR?'Token active':'Env / token required')}</span></div>
+    <p>Discover project folders or docs via Drive API v3 (<code>drive.readonly</code>). Server proxy supports OAuth refresh tokens.</p>
     <div class="field"><label for="disc-dr-folder">Folder ID (optional)</label><input id="disc-dr-folder" type="text" value="${esc(prefs.driveFolder||'')}" placeholder="Root project folders" autocomplete="off"></div>
-    <div class="field"><label for="disc-dr-tok">OAuth access token (session only)</label><input id="disc-dr-tok" type="password" value="" placeholder="${hasDR?'•••••••• (saved in session)':'ya29.…'}" autocomplete="off"></div>
+    <div class="field"><label for="disc-dr-tok">Local override token (optional, session only)</label><input id="disc-dr-tok" type="password" value="" placeholder="${hasDR?'•••••••• (saved in session)':(envDR?'Handled by Vercel env':'ya29.…')}" autocomplete="off"></div>
     <div class="draft-actions"><button class="mono action-btn primary" data-disc-sync="drive">Sync Drive</button></div>
    </article>
   </div>
@@ -555,6 +782,7 @@
   const drafts=draftProjects().length, rej=(db.rejected||[]).length;
   return `<section class="inbox-page enter">
    ${hero('Inbox.','Discovered projects wait here as drafts. Review, edit, approve or reject before publication.')}
+   ${renderOneTapBar()}
    ${renderSummaryBanner()}
    <div class="inbox-tabs" role="tablist" aria-label="Inbox sections">
     <button role="tab" class="mono ${inboxTab==='drafts'?'active':''}" aria-selected="${inboxTab==='drafts'}" data-inbox-tab="drafts">Drafts (${drafts})</button>
@@ -576,8 +804,23 @@
   const drK=document.querySelector('#disc-dr-tok');if(drK&&drK.value.trim())setToken('drive',drK.value);
  }
  window.bindInboxPage=function(){
+  if(!proxyStatus.checked){
+   refreshProxyStatus().then(st=>{if(st.available&&page==='inbox')render()});
+  }
   const f=document.querySelector('#disc-manifest-file');
   if(f)f.onchange=async e=>{await importDiscoveryManifest(e.target.files[0]);e.target.value='';};
+  const qc=document.querySelector('#quick-capture-form');
+  if(qc)qc.onsubmit=async e=>{
+   e.preventDefault();
+   const input=document.querySelector('#qc-url');
+   try{
+    const cand=candidateFromSharedUrl(input.value.trim());
+    const summary=ingestCandidates([cand]);
+    lastSyncSummary={...summary,errors:[],running:false,time:new Date().toISOString(),source:'share'};
+    await persist();
+    render();
+   }catch(err){alert(err.message);}
+  };
  };
  document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -587,6 +830,7 @@
   if(d.discReject){await rejectDraft(d.discReject);return;}
   if(d.discRestore!==undefined){await restoreRejected(+d.discRestore);return;}
   if(d.discRefresh){await refreshProjectMetadata(d.discRefresh);return;}
+  if(d.historySync){await syncGitHubHistory(d.historySync);return;}
   if(d.discManifest!==undefined){document.querySelector('#disc-manifest-file')?.click();return;}
   if(d.discClear!==undefined){
    if(!confirm('Clear all session discovery tokens?'))return;
@@ -594,18 +838,21 @@
   }
   if(d.discSync){
    flushSourceInputs();
+   await refreshProxyStatus();
    const prefs=getPrefs();
    if(d.discSync==='all'){
     const ready=[];
-    if(prefs.githubUser||getToken('github'))ready.push('github');
-    if(getToken('vercel'))ready.push('vercel');
-    if(getToken('drive'))ready.push('drive');
-    if(!ready.length){alert('Configure at least one source first (e.g. a GitHub username or API token).');return;}
+    if(proxyStatus.providers.github||prefs.githubUser||getToken('github'))ready.push('github');
+    if(proxyStatus.providers.vercel||getToken('vercel'))ready.push('vercel');
+    if(proxyStatus.providers.drive||getToken('drive'))ready.push('drive');
+    if(!ready.length){alert('Configure at least one source first (or add env vars in Vercel).');return;}
     await runProviderSync(ready);
    }else{
     await runProviderSync([d.discSync]);
    }
   }
  });
- window.rkivDiscovery={ingestCandidates,buildDraftProfile,mergeIntoProject,findMatchingProject,approveDraft,rejectDraft,restoreRejected,refreshProjectMetadata};
+
+ captureIncomingShare();
+ window.rkivDiscovery={ingestCandidates,buildDraftProfile,mergeIntoProject,findMatchingProject,approveDraft,rejectDraft,restoreRejected,refreshProjectMetadata,candidateFromSharedUrl,syncGitHubHistory};
 })();

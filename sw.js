@@ -1,7 +1,7 @@
 /* RKIV Service Worker — offline shell caching only.
  * Never caches external API calls (GitHub, Vercel, Google Drive) or tokens.
  */
-const CACHE_NAME = 'rkiv-shell-v4';
+const CACHE_NAME = 'rkiv-shell-v5';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -62,8 +62,8 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Only cache same-origin static shell files; external discovery APIs stay network-only.
-  if (url.origin !== self.location.origin) return;
+  // Never cache /api/* routes or external discovery calls.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(

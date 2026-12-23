@@ -111,5 +111,14 @@
       "form_factor": "narrow",
       "label": "rkiv. mobile archive workspace"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/?share-target=1",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

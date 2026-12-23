@@ -444,3 +444,21 @@ Following commit `33bae38` (`baseline: ARKIVE 05.6 untouched + PROJECT_HANDOVER.
 - **Rejection Suppression:** Rejecting a draft records its source signatures in `db.rejected` so it does not reappear on future syncs; owners can allow items again from the **Rejected** tab.
 - **Missing Metadata Honesty:** Unextracted fields stay empty and are surfaced in `needsReview[]`; nothing is invented.
 - **Backward-Compatible Validation:** `validate()` continues to accept legacy pure-string `05.6` backups while validating the new structured project fields (`sources[]`, `imported{}`, `manualFields[]`, `needsReview[]`, `languages[]`, `frameworks[]`, `topics[]`, `rejected[]`).
+
+### D. Phase 05.6 Extensions (Timeline History, Share Target, Public Split & Server Proxy)
+- **In-App Project Timelines & Changelog Feed ([app.js](file:///c:/xampp/htdocs/rkiv/app.js), [studio.js](file:///c:/xampp/htdocs/rkiv/studio.js), [discovery.js](file:///c:/xampp/htdocs/rkiv/discovery.js)):**
+  - `timeline` entries now accept a `project` field (cascading on project rename) and render chronologically alongside synced GitHub commits & releases under **Development history** on each project detail page (`Sync GitHub history ↻`).
+- **Quick Capture & Android PWA `share_target` ([manifest.json](file:///c:/xampp/htdocs/rkiv/manifest.json), [sw.js](file:///c:/xampp/htdocs/rkiv/sw.js), [discovery.js](file:///c:/xampp/htdocs/rkiv/discovery.js)):**
+  - Registered `share_target` (`GET /?share-target=1`) so links shared from mobile Chrome auto-classify (GitHub / Vercel / Drive) and land in the Approval Inbox as drafts (queuing safely across sign-in if locked), plus an inline Quick Capture URL bar in Inbox.
+- **Public Showcase vs. Private Archive Split ([app.js](file:///c:/xampp/htdocs/rkiv/app.js), [studio.js](file:///c:/xampp/htdocs/rkiv/studio.js), [discovery.css](file:///c:/xampp/htdocs/rkiv/discovery.css)):**
+  - Added per-project `visibility: 'private' | 'public'` (default `'private'`), one-click visibility toggles in Admin Studio, `Preview public` mode, and read-only Public Showcase rendering at `/` when any project is marked `public`.
+- **30-Day Persistent Auth & Mobile Back-Swipe Guard ([app.js](file:///c:/xampp/htdocs/rkiv/app.js), [theme.css](file:///c:/xampp/htdocs/rkiv/theme.css)):**
+  - Sliding 30-day session persistence (`rkiv-auth-v1`) paired with History API routing (`#home`, `#projects`, `#project:<id>`, etc.), modal back-close, and double-swipe exit guard on Home.
+- **Server-Side Discovery Proxy ([api/](file:///c:/xampp/htdocs/rkiv/api)) & Vercel Env Vars:**
+  - Added zero-dependency Node.js Serverless Functions: `/api/auth`, `/api/discover/status`, `/api/discover/github`, `/api/discover/github-history`, `/api/discover/vercel`, and `/api/discover/drive` protected by HMAC-signed 30-day `HttpOnly` session cookies.
+  - **Recommended Vercel Environment Variables:**
+    - `RKIV_PASSWORD` — Authorizes server-side sign-in and all `/api/discover/*` endpoints (overrides `config.js` when set on Vercel).
+    - `RKIV_SESSION_SECRET` — Optional HMAC secret for signing session cookies (defaults to `RKIV_PASSWORD`).
+    - `GITHUB_TOKEN`, `GITHUB_USERNAME` — Enables one-tap GitHub repo & commit/release history sync.
+    - `VERCEL_TOKEN`, `VERCEL_TEAM_ID` — Enables one-tap Vercel deployment sync.
+    - `GOOGLE_DRIVE_TOKEN` (or `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` + `GOOGLE_REFRESH_TOKEN`), `GOOGLE_DRIVE_FOLDER_ID` — Enables one-tap Google Drive sync.
