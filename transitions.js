@@ -26,7 +26,7 @@ function transitionTo(p,commit){
  const title=key==='project'?(resolvedProject?.title||'Project detail'):(labels[key]||key);
  const icon=routeIcons[key]||routeIcons.projects;
  const c=document.createElement('div');routeCurtain=c;c.className='ark-transfer';c.setAttribute('aria-hidden','true');
- c.innerHTML=`<div class="transfer-art">${instrumentArt()}</div><div class="transfer-top"><span class="rkiv-mark">rkiv<span class="accent-dot">.</span> / TRANSFER</span><span>ARCHIVE LINK · ACTIVE</span></div><div class="transfer-center"><div class="transfer-glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div><div class="transfer-title"></div></div><div class="transfer-bottom"><span>ROUTE / ${String(key).replace(/[^a-z0-9-]/gi,'').toUpperCase()}</span><span>SYNC → READY</span></div>`;
+ c.innerHTML=`<div class="transfer-art">${instrumentArt()}</div><div class="transfer-top"><span class="rkiv-mark">RKIV<span class="accent-dot">.</span> / TRANSFER</span><span>ARCHIVE LINK · ACTIVE</span></div><div class="transfer-center"><div class="transfer-glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div><div class="transfer-title"></div></div><div class="transfer-bottom"><span>ROUTE / ${String(key).replace(/[^a-z0-9-]/gi,'').toUpperCase()}</span><span>SYNC → READY</span></div>`;
  c.querySelector('.transfer-title').textContent=title;document.body.append(c);pendingRoute=finish;
  routeTimers.push(setTimeout(()=>{if(token===routeMotion)finish()},750));
  routeTimers.push(setTimeout(()=>{if(token===routeMotion)c.classList.add('transfer-exit')},1500));

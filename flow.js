@@ -17,7 +17,7 @@
  function intro(){
   if(reduced.matches)return;
   const o=document.createElement('div');o.className='ark-intro';o.setAttribute('aria-hidden','true');
-  o.innerHTML='<div class="intro-grid-v2"></div><div class="intro-scan-v2"></div><div class="intro-meta"><span class="rkiv-mark">rkiv<span class="accent-dot">.</span> / SYSTEM</span><span>PRIVATE ARCHIVE</span></div><div class="intro-core"><div class="intro-orbit"></div><div class="intro-word">rkiv<span class="accent-dot">.</span></div><div class="intro-caption">PERSONAL DIGITAL ARCHIVE</div></div><div class="intro-foot"><span>INITIALIZING</span><div class="intro-progress"><b></b></div><span class="intro-percent">000%</span></div>';
+  o.innerHTML='<div class="intro-grid-v2"></div><div class="intro-scan-v2"></div><div class="intro-meta"><span class="rkiv-mark">RKIV<span class="accent-dot">.</span> / SYSTEM</span><span>PRIVATE ARCHIVE</span></div><div class="intro-core"><div class="intro-orbit"></div><div class="intro-word">RKIV<span class="accent-dot">.</span></div><div class="intro-caption">PERSONAL DIGITAL ARCHIVE</div></div><div class="intro-foot"><span>INITIALIZING</span><div class="intro-progress"><b></b></div><span class="intro-percent">000%</span></div>';
   document.body.append(o);window.mountIntroTelemetry?.();let start=performance.now(),frame;
   const pctEl=o.querySelector('.intro-percent');
   function tick(now){if(!o.isConnected)return;let t=Math.min(1,(now-start)/2100);let pct=t<=0.7?(t/0.7)*95:95+((t-0.7)/0.3)*5;pctEl.textContent=String(Math.floor(pct)).padStart(3,'0')+'%';if(t<1)frame=requestAnimationFrame(tick)}frame=requestAnimationFrame(tick);

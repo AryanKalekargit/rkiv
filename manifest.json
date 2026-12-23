@@ -1,6 +1,6 @@
 {
-  "name": "rkiv.",
-  "short_name": "rkiv.",
+  "name": "RKIV.",
+  "short_name": "RKIV.",
   "description": "A private digital archive for discovering, organizing, and managing projects.",
   "start_url": "/",
   "scope": "/",
@@ -102,14 +102,14 @@
       "sizes": "1200x630",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "rkiv. technical digital archive & discovery workspace"
+      "label": "RKIV. technical digital archive & discovery workspace"
     },
     {
       "src": "/icons/screenshot-mobile.png",
       "sizes": "720x1280",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "rkiv. mobile archive workspace"
+      "label": "RKIV. mobile archive workspace"
     }
   ],
   "share_target": {

@@ -1,7 +1,7 @@
 /* RKIV Service Worker — offline shell caching only.
  * Never caches external API calls (GitHub, Vercel, Google Drive) or tokens.
  */
-const CACHE_NAME = 'rkiv-shell-v5';
+const CACHE_NAME = 'rkiv-shell-v6';
 const SHELL_ASSETS = [
   '/',
   '/index.html',

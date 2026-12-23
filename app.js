@@ -246,13 +246,13 @@ let nav=()=>{
    :(hasPublic&&!showAccessGate
     ?`<div class="navtools"><span class="mono public-badge">Public showcase</span><button class="mono action-btn" data-act="show-access">Sign in →</button></div>`
     :`<span class="mono">Private archive / 01</span>`);
-  return `<header class="top"><button class="brand rkiv-mark" data-go="home">rkiv<span class="accent-dot">.</span></button>${right}</header>`;
+  return `<header class="top"><button class="brand rkiv-mark" data-go="home">RKIV<span class="accent-dot">.</span></button>${right}</header>`;
  }
  const pages=['home',...sections,'favorites',...(isAdmin?['inbox','admin']:[])];
  const label=p=>p==='inbox'&&drafts?`inbox (${drafts})`:p;
- return `<header class="top"><button class="brand rkiv-mark" data-go="home">rkiv<span class="accent-dot">.</span></button><div class="navtools"><form class="quick-search" role="search"><button type="button" class="search-trigger" aria-label="Expand search" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input type="search" aria-label="Search archive" placeholder="Search archive…"></form><button class="menu-toggle" data-act="menu" aria-label="Open navigation" aria-expanded="false"><i></i><i></i><i></i></button></div><nav class="nav" hidden>${pages.map(p=>`<button class="mono ${page===p?'active':''}" data-go="${p}">${label(p)}</button>`).join('')}${btn('Lock','lock')}</nav></header>`;
+ return `<header class="top"><button class="brand rkiv-mark" data-go="home">RKIV<span class="accent-dot">.</span></button><div class="navtools"><form class="quick-search" role="search"><button type="button" class="search-trigger" aria-label="Expand search" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><input type="search" aria-label="Search archive" placeholder="Search archive…"></form><button class="menu-toggle" data-act="menu" aria-label="Open navigation" aria-expanded="false"><i></i><i></i><i></i></button></div><nav class="nav" hidden>${pages.map(p=>`<button class="mono ${page===p?'active':''}" data-go="${p}">${label(p)}</button>`).join('')}${btn('Lock','lock')}</nav></header>`;
 };
-const foot=()=>`<footer><span><span class="rkiv-mark">rkiv<span class="accent-dot">.</span></span> / Personal digital archive</span><span>Phase 05.6 · <span class="rkiv-mark">rkiv<span class="accent-dot">.</span></span> edition</span></footer>`;
+const foot=()=>`<footer><span><span class="rkiv-mark">RKIV<span class="accent-dot">.</span></span> / Personal digital archive</span><span>Phase 05.6 · <span class="rkiv-mark">RKIV<span class="accent-dot">.</span></span> edition</span></footer>`;
 const hero=(title,sub='')=>`<section class="hero enter"><div class="eyebrow">Archive / ${esc(page)}</div><h1>${esc(title)}</h1>${sub?`<p>${esc(sub)}</p>`:''}</section>`;
 const cover=p=>p.previewImage&&safeUrl(p.previewImage)?`<div class="cover has-preview"><img src="${esc(safeUrl(p.previewImage))}" alt="${esc(p.title)} preview" loading="lazy"><span>${esc(p.title)}</span></div>`:`<div class="cover"><span>${esc(p.title)}</span></div>`;
 const favorites=()=>{try{return JSON.parse(localStorage.getItem(favoritesKey)||'[]')}catch{return []}};
@@ -287,7 +287,7 @@ function renderGateway(){
  const pendingShare=typeof window.rkivHasPendingShare==='function'&&window.rkivHasPendingShare();
  const shareNotice=pendingShare?'<div class="notice">Shared link queued — unlock to save it to your Approval Inbox.</div>':'';
  const backPublic=hasPublic?'<button type="button" class="mono textbtn" data-act="back-public" style="margin-top:12px">← View public showcase</button>':'';
- app.innerHTML=`<main class="shell">${nav()}<section class="gateway">${shareNotice}<h1 class="wordmark"><span>rkiv<span class="accent-dot">.</span></span></h1><div class="gatebottom"><div><div class="eyebrow">Access / 001</div><p>A private collection of projects, work and milestones.</p>${backPublic}</div><form id="unlock"><div class="mono">Private access · 30-day session</div><div class="unlock"><input id="password" type="password" required placeholder="Password" aria-label="Password"><button class="send-btn" aria-label="Unlock">→</button></div><div class="error" role="alert"></div></form></div></section>${foot()}</main>`;
+ app.innerHTML=`<main class="shell">${nav()}<section class="gateway">${shareNotice}<h1 class="wordmark"><span>RKIV<span class="accent-dot">.</span></span></h1><div class="gatebottom"><div><div class="eyebrow">Access / 001</div><p>A private collection of projects, work and milestones.</p>${backPublic}</div><form id="unlock"><div class="mono">Private access · 30-day session</div><div class="unlock"><input id="password" type="password" required placeholder="Password" aria-label="Password"><button class="send-btn" aria-label="Unlock">→</button></div><div class="error" role="alert"></div></form></div></section>${foot()}</main>`;
  document.querySelector('#unlock').onsubmit=async e=>{
   e.preventDefault();
   const pw=document.querySelector('#password').value;
@@ -513,7 +513,7 @@ async function importFile(e){
    migrateFavoritesToIds();
    await persist();render();
   }
- }catch{alert('Invalid rkiv. backup.')}
+ }catch{alert('Invalid RKIV. backup.')}
  e.target.value='';
 }
 
@@ -600,7 +600,7 @@ if(typeof window.addEventListener==='function'){
    lastBackAttempt=now;
    try{history.pushState({rkiv:true,page:'home'},'','#home')}catch{}
    if(page!=='home')go('home',null,{fromHistory:true});
-   else showToast('Swipe back again to exit rkiv.');
+   else showToast('Swipe back again to exit RKIV.');
    return;
   }
   const target=isValidRoute(st?.page)?st.page:routeFromHash();
