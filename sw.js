@@ -1,7 +1,7 @@
 /* RKIV Service Worker — offline shell caching only.
  * Never caches external API calls (GitHub, Vercel, Google Drive) or tokens.
  */
-const CACHE_NAME = 'rkiv-shell-v1';
+const CACHE_NAME = 'rkiv-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -33,8 +33,11 @@ const SHELL_ASSETS = [
   '/liquid.css',
   '/discovery.css',
   '/icons/icon.svg',
+  '/icons/favicon-32.png',
+  '/icons/icon-180.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/icon-maskable-192.png',
   '/icons/icon-maskable-512.png'
 ];
 

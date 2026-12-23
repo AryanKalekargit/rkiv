@@ -34,3 +34,8 @@ html,body{max-width:100%;overflow-x:clip}
  .uv-heart .like-button{max-width:100%}
 }
 @media(max-width:380px){.top{gap:4px}.brand{font-size:21px}.navtools{gap:2px!important}.arkive-theme-switch{--toggle-size:7px}}
+/* Standalone PWA: full-bleed background and notch/gesture safe-area insets. */
+html,body{background-color:var(--paper)}
+@media(display-mode:standalone){
+ .shell{padding-top:max(18px,env(safe-area-inset-top));padding-right:max(5vw,env(safe-area-inset-right));padding-bottom:max(18px,env(safe-area-inset-bottom));padding-left:max(5vw,env(safe-area-inset-left))}
+}
